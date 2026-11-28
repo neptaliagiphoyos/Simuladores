@@ -59,6 +59,7 @@ button.on{background:var(--accent);border-color:var(--accent)}
     <option value="16">Órgano</option><option value="48">Cuerdas</option><option value="73">Flauta</option><option value="80">Sintetizador</option><option value="30">Guitarra eléctrica con distorsión</option>
   </select>
   <div class="grp"><button id="oD" aria-label="Bajar octava">Oct −</button><span id="oV">Do4</span><button id="oU" aria-label="Subir octava">Oct +</button></div>
+  <div class="grp"><button id="bRit" title="Batería">🥁 Ritmo</button><select id="sRit" aria-label="Estilo de ritmo"></select><button id="bSal" title="La cámara mira tus piernas: cada salto cambia el ritmo">🦘 Saltos</button></div>
   <div class="grp" id="gLin"><button id="lU" aria-label="Subir la línea">Línea ↑</button><button id="lD" aria-label="Bajar la línea">Línea ↓</button></div>
 </header>
 <div id="stage">
@@ -227,7 +228,8 @@ function fit(){const r=$("stage").getBoundingClientRect();const d=devicePixelRat
   const vw=video.videoWidth||16,vh=video.videoHeight||9;const s=Math.min(r.width/vw,r.height/vh);vr={w:vw*s,h:vh*s,x:(r.width-vw*s)/2,y:(r.height-vh*s)/2}}
 addEventListener("resize",fit);
 let lastHands=[];
-function draw(){const r=$("stage").getBoundingClientRect();g2.clearRect(0,0,r.width,r.height);
+function draw(){draw0();drawPose()}
+function draw0(){const r=$("stage").getBoundingClientRect();g2.clearRect(0,0,r.width,r.height);
   const X=x=>vr.x+x*vr.w,Y=y=>vr.y+y*vr.h;
   if(isEsc2()){drawEsc2(X,Y);return}
   if(isEsc()){drawEsc(X,Y);return}
@@ -262,6 +264,62 @@ function drawEsc2(X,Y){const xm=X(0.5);
   drawHands(X,Y);
   Object.values(fing).forEach(f=>{const x=X(f.x),y=Y(f.y);g2.fillStyle=f.on?"#ff4d6d":"rgba(61,220,132,.8)";g2.beginPath();g2.arc(x,y,f.on?11:6,0,7);g2.fill();
     const lab=f.note!=null?NOM[f.note%12]:"";g2.fillStyle="#fff";g2.font="700 12px system-ui";g2.textAlign="center";g2.lineWidth=3;g2.strokeStyle="rgba(0,0,0,.7)";g2.strokeText(lab,x,y-14);g2.fillText(lab,x,y-14)})}
+
+/* ===== Ritmo de batería =====
+   Muestras de batería del panel VKU-812 (vku812-snd/drums). Programador con anticipación sobre el reloj de audio. */
+const RIT=[
+ {n:"Rock",bpm:112,p:{36:"x.......x.x.....",38:"....x.......x...",42:"x.x.x.x.x.x.x.x."}},
+ {n:"Disco",bpm:122,p:{36:"x...x...x...x...",38:"....x.......x...",42:"x.x.x.x.x.x.x.x.",46:"..x...x...x...x."}},
+ {n:"Reggaetón",bpm:96,p:{36:"x...x...x...x...",38:"...x..x....x..x.",42:"x.x.x.x.x.x.x.x."}},
+ {n:"Cumbia",bpm:100,p:{36:"x.......x.......",38:"....x.......x...",42:"xx.xxx.xxx.xxx.x",56:"x...x...x...x..."}},
+ {n:"Metal",bpm:150,p:{36:"x.x.x.x.x.x.x.x.",38:"....x.......x...",51:"x.x.x.x.x.x.x.x."}},
+ {n:"Balada",bpm:72,p:{36:"x.........x.....",38:"....x.......x...",42:"x.x.x.x.x.x.x.x."}}];
+let rit=LS.get("aire-rit",0),ritOn=false,ritStep=0,ritT=0,ritTimer=0,DR=null;
+RIT.forEach((r,i)=>{const o=document.createElement("option");o.value=i;o.textContent=r.n;$("sRit").appendChild(o)});$("sRit").value=rit;
+async function drums(){if(!DR)DR=await pack("drums");return DR}
+function hit(n,t,v=1){const D=DR;if(!D||!D[n])return;const c=AC(),s=c.createBufferSource(),g=c.createGain();s.buffer=D[n];g.gain.value=0.55*v;s.connect(g);g.connect(master);s.start(t)}
+function ritTick(){const c=AC();const R=RIT[rit],dt=60/R.bpm/4;while(ritT<c.currentTime+0.12){const i=ritStep%16;for(const n in R.p)if(R.p[n][i]==="x")hit(n,ritT,n==="42"||n==="51"?(i%4?0.5:0.8):1);ritStep++;ritT+=dt}}
+async function ritStart(){unlock();try{await drums()}catch(e){tip("No pude cargar la batería");return}const c=AC();ritOn=true;ritStep=0;ritT=c.currentTime+0.05;clearInterval(ritTimer);ritTimer=setInterval(ritTick,25);ritTick();$("bRit").classList.add("on");$("bRit").textContent="⏹ Ritmo"}
+function ritStop(){ritOn=false;clearInterval(ritTimer);$("bRit").classList.remove("on");$("bRit").textContent="🥁 Ritmo"}
+function setRit(i,accent){rit=(i+RIT.length)%RIT.length;LS.set("aire-rit",rit);$("sRit").value=rit;if(ritOn){ritStep=0;ritT=Math.max(ritT,AC().currentTime+0.02);if(accent)hit("49",ritT,1)}}
+$("bRit").onclick=()=>ritOn?ritStop():ritStart();
+$("sRit").onchange=()=>setRit(+$("sRit").value,false);
+
+/* ===== Saltos: detector de cuerpo (MediaPipe Pose lite) =====
+   Cada salto pasa al siguiente ritmo. Se mira la altura de los tobillos (o de la cadera si no se ven los pies)
+   contra su nivel de reposo, medido en largos de tronco para que funcione cerca o lejos de la cámara. */
+let poseOn=false,poser=null,poseN=0,lastPose=null,jumps=0;
+const J={base:null,air:false,t:0};
+function jumpStep(lm,now){// lm: 33 puntos {x,y,visibility}; devuelve true si empieza un salto
+  const v=i=>(lm[i].visibility??1)>0.5;const mid=(a,b)=>({x:(lm[a].x+lm[b].x)/2,y:(lm[a].y+lm[b].y)/2});
+  if(!v(11)||!v(12)||!v(23)||!v(24))return false;
+  const sh=mid(11,12),hp=mid(23,24),torso=Math.hypot(sh.x-hp.x,sh.y-hp.y);if(torso<0.03)return false;
+  const feet=v(27)&&v(28);const y=feet?(lm[27].y+lm[28].y)/2:hp.y;const key=feet?"f":"h";
+  if(!J.base||J.base.k!==key){J.base={k:key,y};J.air=false;return false}
+  const up=(J.base.y-y)/torso;// cuánto subió, en troncos
+  if(!J.air){if(up>0.28&&now-J.t>450){J.air=true;J.t=now;return true}
+    J.base.y+=(y-J.base.y)*(y>J.base.y?0.3:0.04)}// reposo: sigue rápido si baja (se agachó), lento si sube
+  else if(up<0.1)J.air=false;
+  return false}
+function onJump(){jumps++;setRit(rit+1,true);tip("🦘 ¡Salto! Ritmo: "+RIT[rit].n+(ritOn?"":" (toca 🥁 Ritmo para oírlo)"))}
+async function loadPose(){if(poser)return poser;const {FilesetResolver,PoseLandmarker}=await import("./aire-mp/vision_bundle.mjs");
+  const files=await FilesetResolver.forVisionTasks(new URL("aire-mp/wasm",location.href).href);
+  poser=await PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:new URL("aire-mp/pose_landmarker_lite.task",location.href).href,delegate:"CPU"},runningMode:"VIDEO",numPoses:1,minPoseDetectionConfidence:0.4,minPosePresenceConfidence:0.4,minTrackingConfidence:0.4});return poser}
+$("bSal").onclick=async()=>{if(poseOn){poseOn=false;lastPose=null;$("bSal").classList.remove("on");tip("Saltos apagado");return}
+  $("bSal").textContent="🦘 Cargando…";try{await loadPose()}catch(e){$("bSal").textContent="🦘 Saltos";tip("No pude cargar el detector de cuerpo ("+(e.message||e)+")");return}
+  $("bSal").textContent="🦘 Saltos";poseOn=true;J.base=null;$("bSal").classList.add("on");if(!ritOn)ritStart();
+  tip("Aléjate hasta que la cámara vea tu cuerpo hasta los pies. Cada salto cambia el ritmo")};
+function detectPose(now){if(!poseOn||!poser)return;if((poseN++)%2)return;// cada 2 cuadros, para no frenar a las manos
+  let r=null;try{r=poser.detectForVideo(video,now)}catch(e){return}
+  const mir=facing==="user";const lm=r&&r.landmarks&&r.landmarks[0];
+  lastPose=lm?lm.map(p=>({x:mir?1-p.x:p.x,y:p.y,visibility:p.visibility})):null;
+  if(lastPose&&jumpStep(lastPose,now))onJump()}
+function drawPose(){if(!poseOn||!lastPose)return;const X=x=>vr.x+x*vr.w,Y=y=>vr.y+y*vr.h;const P=lastPose;
+  g2.strokeStyle=J.air?"#ffd84d":"rgba(255,216,77,.6)";g2.lineWidth=J.air?6:4;
+  [[11,12],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]].forEach(([a,b])=>{if((P[a].visibility??1)<0.5||(P[b].visibility??1)<0.5)return;g2.beginPath();g2.moveTo(X(P[a].x),Y(P[a].y));g2.lineTo(X(P[b].x),Y(P[b].y));g2.stroke()});
+  g2.font="700 14px system-ui";g2.textAlign="right";g2.fillStyle="#ffd84d";g2.fillText("🦘 "+jumps+" · "+RIT[rit].n,vr.x+vr.w-8,vr.y+vr.h-10)}
+
+Object.assign(window.__test,{jumpStep,J,rit:()=>rit,setRit,ritStart,ritOn:()=>ritOn,jumps:()=>jumps,loadPose,lastPose:()=>lastPose,setPose:v=>poseOn=v});
 
 /* ===== Cámara y detección ===== */
 const video=$("video");let stream=null,facing=LS.get("aire-facing","user"),landmarker=null,running=false,fpsT=0,fpsN=0,fps=0,lastVT=-1,lastDT=0;
@@ -299,7 +357,7 @@ function detect(now){if(!landmarker||video.readyState<2||!video.videoWidth||now<
     if(++errN>=5&&deleg==="GPU"){tip("El modo GPU falla en este celular: cambio a CPU");switchDel("CPU")}}
   const t1=performance.now(),d=t1-t0;detMs=detMs?detMs*0.8+0.2*d:d;if(window.__onDet)window.__onDet(d,t0);
   const mir=facing==="user";lastHands=(res&&res.landmarks||[]).map(lm=>lm.map(p=>({x:mir?1-p.x:p.x,y:p.y})));
-  process(lastHands);fpsN++;if(t1-fpsT>1000){fps=fpsN;fpsN=0;fpsT=t1;$("hud").textContent=fps+" cuadros/s · "+lastHands.length+(lastHands.length===1?" mano":" manos")+" · "+deleg+" · "+video.videoWidth+"×"+video.videoHeight+" · detección "+Math.round(detMs)+" ms · audio "+audioMs()+" ms"+(detErr?" · error: "+detErr:"")}
+  process(lastHands);detectPose(now);fpsN++;if(t1-fpsT>1000){fps=fpsN;fpsN=0;fpsT=t1;$("hud").textContent=fps+" cuadros/s · "+lastHands.length+(lastHands.length===1?" mano":" manos")+" · "+deleg+" · "+video.videoWidth+"×"+video.videoHeight+" · detección "+Math.round(detMs)+" ms · audio "+audioMs()+" ms"+(detErr?" · error: "+detErr:"")}
   if(lastHands.length){noteFound=true;noHandT=t1}else if(!noHandT)noHandT=t1;else if(t1-noHandT>5000){noHandT=t1;
     tip(noteFound?"Perdí tus manos: levanta un momento la mano abierta frente a la cámara y vuelve a bajarla":"No veo manos todavía: muestra la mano ABIERTA (palma o dorso) frente a la cámara, con luz de frente. Si sigue en 0, toca ⚙ para cambiar CPU/GPU")}}
 function onFrame(){if(!running)return;video.requestVideoFrameCallback(onFrame);lastVfc=performance.now();detect(lastVfc)}
