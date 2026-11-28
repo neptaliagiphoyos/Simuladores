@@ -1,0 +1,45 @@
+name: APK Piano en el aire
+on:
+  push:
+    branches: [main]
+    paths: ['app-piano-aire/**', '.github/workflows/piano-aire-apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: piano-aire-apk
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Llave de firma (se guarda en la caché de Actions, no en el repositorio)
+        uses: actions/cache@v4
+        with:
+          path: app-piano-aire/piano-aire.keystore
+          key: piano-aire-keystore-v1
+      - name: Crear la llave si no existe
+        run: |
+          if [ ! -f app-piano-aire/piano-aire.keystore ]; then
+            keytool -genkeypair -keystore app-piano-aire/piano-aire.keystore -storepass pianoaire -keypass pianoaire -alias pianoaire -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Piano en el aire"
+          fi
+      - name: Modelo de manos
+        run: cp aire-mp/hand_landmarker.task app-piano-aire/app/src/main/assets/
+      - name: Compilar APK
+        working-directory: app-piano-aire
+        run: gradle --no-daemon assembleRelease
+      - name: Publicar APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app-piano-aire/app/build/outputs/apk/release/app-release.apk piano-aire.apk
+          gh release delete piano-aire-app -y --cleanup-tag || true
+          gh release create piano-aire-app piano-aire.apk --title "Piano en el aire (app Android) v1.${{ github.run_number }}" --notes "Abre este enlace desde el celular para descargar e instalar. Versión 1.${{ github.run_number }}." --target ${{ github.sha }}

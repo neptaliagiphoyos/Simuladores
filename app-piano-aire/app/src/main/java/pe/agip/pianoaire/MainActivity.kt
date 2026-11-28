@@ -131,7 +131,7 @@ class MainActivity : ComponentActivity() {
         var oct: Button? = null
         btn("Oct −") { hands.base = maxOf(36, hands.base - 12); prefs.edit().putInt("base", hands.base).apply(); hands.releaseAll(); oct?.text = octName() }
         oct = btn(octName()) {}
-        btn("Oct +") { hands.base = minOf(84, hands.base + 12); prefs.edit().putInt("base", hands.base).apply(); hands.releaseAll(); oct.text = octName() }
+        btn("Oct +") { hands.base = minOf(84, hands.base + 12); prefs.edit().putInt("base", hands.base).apply(); hands.releaseAll(); oct?.text = octName() }
         btn("🔄 Cámara") { front = !front; prefs.edit().putBoolean("front", front).apply(); hands.releaseAll(); bindCamera() }
         btn(if (gpu) "⚙ GPU" else "⚙ CPU") { b ->
             gpu = !gpu; prefs.edit().putBoolean("gpu", gpu).apply(); b.text = if (gpu) "⚙ GPU" else "⚙ CPU"; camExec.execute { makeLandmarker() }
