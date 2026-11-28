@@ -40,14 +40,14 @@ button.on{background:var(--accent);border-color:var(--accent)}
   <button id="bFlip">🔄 Cámara</button>
   <button id="bDel" title="Motor del detector de manos">⚙ CPU</button>
   <button id="bNH" title="Con 1 mano el detector trabaja menos y responde más rápido">✋ 1 mano</button>
-  <button id="bEsc" title="Escalas a dos manos: la derecha toca, la izquierda elige la escala">🎼 Escalas</button>
+  <button id="bEsc" title="Manos libres: 10 notas con las dos manos, sube la mano para negras y octavas">🕺 Manos libres</button>
   <select id="sKeys" aria-label="Teclas">
     <option value="w8">1 octava (blancas)</option>
     <option value="w15" selected>2 octavas (blancas)</option>
     <option value="c13">1 octava con negras</option>
     <option value="c25">2 octavas con negras</option>
     <option value="esc">🎼 Escalas (altura de la mano)</option>
-    <option value="esc2">🎹 Escalas a dos manos</option>
+    <option value="esc2">🕺 Manos libres (10 notas)</option>
   </select>
   <select id="sTon" aria-label="Tónica" hidden></select>
   <select id="sEsc" aria-label="Escala" hidden>
@@ -56,7 +56,7 @@ button.on{background:var(--accent);border-color:var(--accent)}
   </select>
   <select id="sTimbre" aria-label="Timbre">
     <option value="0">Piano</option><option value="4">Piano eléctrico</option><option value="11">Vibráfono</option>
-    <option value="16">Órgano</option><option value="48">Cuerdas</option><option value="73">Flauta</option><option value="80">Sintetizador</option>
+    <option value="16">Órgano</option><option value="48">Cuerdas</option><option value="73">Flauta</option><option value="80">Sintetizador</option><option value="30">Guitarra eléctrica con distorsión</option>
   </select>
   <div class="grp"><button id="oD" aria-label="Bajar octava">Oct −</button><span id="oV">Do4</span><button id="oU" aria-label="Subir octava">Oct +</button></div>
   <div class="grp" id="gLin"><button id="lU" aria-label="Subir la línea">Línea ↑</button><button id="lD" aria-label="Bajar la línea">Línea ↓</button></div>
@@ -77,7 +77,7 @@ button.on{background:var(--accent);border-color:var(--accent)}
       <li>Levanta los dedos y bájalos para tocar: cuando la yema cruza la línea, suena la tecla que está debajo. Al levantar, se apaga.</li>
     </ol>
     <p id="msgEsc" hidden><b>Modo Escalas:</b> no hay teclado ni línea. Cada dedo tiene su nota y suena mientras está estirado. Sube la mano y las notas suben por la escala; bájala y bajan. Cierra el puño para callar.</p>
-    <p id="msgEsc2" hidden><b>Escalas a dos manos:</b> la mano <b>derecha</b> toca 5 notas: dobla un dedo y suena su nota. La mano <b>izquierda</b> elige la escala: dobla el pulgar (Mayor), índice (Menor), medio (Pentatónica mayor), anular (Pentatónica menor) o meñique (Blues); queda puesta hasta que dobles otro. Cada mano tiene 5 franjas de altura: subir una franja la izquierda corre la escala un semitono; subir una franja la derecha sube las notas un semitono.</p>
+    <p id="msgEsc2" hidden><b>Manos libres:</b> cada dedo es una nota y suena cuando lo <b>doblas</b>. Mano izquierda, del meñique al pulgar: <b>Do Re Mi Fa Sol</b>. Mano derecha, del pulgar al meñique: <b>La Si Do Re Mi</b>. Cada mano por su cuenta: si la subes un poco, sus notas pasan a las <b>negras</b> (sostenidos); si la subes un poco más, suben una <b>octava</b>. Pensado para tocar bailando frente al celular.</p>
     <div id="msgErr" class="err"></div>
   </div>
 </div>
@@ -102,7 +102,7 @@ async function ensure(p){if(bufs[p]===undefined){try{const P=await pack("f"+Stri
 const PERC=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15];
 function audioMs(){const c=ctx;if(!c)return 0;return Math.round(((c.baseLatency||0)+(c.outputLatency||0))*1000)}
 function noteOn(midi,vol=1){if(window.__onNote)window.__onNote(performance.now());const c=AC();const p=prog;const B=bufs[p];const t=c.currentTime;const g=c.createGain();g.connect(master);
-  if(!B){const o=c.createOscillator();o.type=p===16?"square":p===80?"sawtooth":"triangle";o.frequency.value=440*Math.pow(2,(midi-69)/12);const f=c.createBiquadFilter();f.type="lowpass";f.frequency.value=2400;o.connect(f);f.connect(g);
+  if(!B){const o=c.createOscillator();o.type=p===16?"square":(p===80||p===30)?"sawtooth":"triangle";o.frequency.value=440*Math.pow(2,(midi-69)/12);const f=c.createBiquadFilter();f.type="lowpass";f.frequency.value=2400;o.connect(f);f.connect(g);
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.35*vol,t+0.008);if(PERC.includes(p))g.gain.setTargetAtTime(0.02,t+0.05,0.7);o.start(t);return{s:o,g}}
   const base=midi<60?48:72;const bu=B[base]?base:(B[48]?48:72);const s=c.createBufferSource();const L=PERC.includes(p)?null:loopBuf(B[bu],bu);s.buffer=L?L.buf:B[bu];s.playbackRate.value=Math.pow(2,(midi-bu)/12);
   if(L&&L.le){s.loop=true;s.loopStart=L.ls;s.loopEnd=L.le}
@@ -146,7 +146,7 @@ const isEsc2=()=>keyMode==="esc2";
 const fStep=()=>ESC[escK].length>=7?2:1;
 function escMidi(deg){const S=ESC[escK],n=S.length;return base+ton+Math.floor(deg/n)*12+S[((deg%n)+n)%n]}
 let lastKeys=LS.get("aire-keys-prev","w15");
-$("bEsc").onclick=()=>{if(isEsc()||isEsc2()){keyMode=lastKeys.startsWith("esc")?"w15":lastKeys}else{lastKeys=keyMode;LS.set("aire-keys-prev",keyMode);keyMode="esc2"}$("sKeys").value=keyMode;$("sKeys").onchange();tip(isEsc2()?"Escalas a dos manos: dobla dedos de la derecha para tocar; con la izquierda eliges la escala":"Volviste al teclado con línea")};
+$("bEsc").onclick=()=>{if(isEsc()||isEsc2()){keyMode=lastKeys.startsWith("esc")?"w15":lastKeys}else{lastKeys=keyMode;LS.set("aire-keys-prev",keyMode);keyMode="esc2"}$("sKeys").value=keyMode;$("sKeys").onchange();tip(isEsc2()?"Manos libres: dobla un dedo para tocar; sube la mano para negras y octavas":"Volviste al teclado con línea")};
 function showMode(){const e1=isEsc(),e2=isEsc2(),e=e1||e2;$("bEsc").classList.toggle("on",e2);$("sTon").hidden=!e;$("sEsc").hidden=!e1;$("gLin").hidden=e;$("bCal").hidden=e;$("msgEsc").hidden=!e1;$("msgEsc2").hidden=!e2;
   if(window.$NH)window.$NH()}
 showMode();
@@ -188,31 +188,27 @@ function processEsc(hands){const seen=new Set(),hs=new Set();
       else if(f.on&&m!==f.key){noteOff(f.v);f.key=m;f.v=noteOn(m,ESCV)}})});
   for(const id in fing)if(!seen.has(id)){if(fing[id].v)noteOff(fing[id].v);delete fing[id]}
   for(const h in hand)if(!hs.has(+h))delete hand[h]}
-/* ===== Escalas a dos manos =====
-   Derecha: 5 dedos = 5 notas de la escala; suena el dedo que se DOBLA (como apretar una tecla).
-   Izquierda: doblar un dedo elige una de 5 escalas y queda puesta.
-   Cada mano tiene 5 franjas de altura; cada franja = un semitono (izquierda corre la escala, derecha sube las notas). */
-const SC2=[{n:"Mayor",c:"May",s:[0,2,4,5,7]},{n:"Menor",c:"Men",s:[0,2,3,5,7]},{n:"Pentatónica mayor",c:"PM",s:[0,2,4,7,9]},{n:"Pentatónica menor",c:"Pm",s:[0,3,5,7,10]},{n:"Blues",c:"Blu",s:[0,3,5,6,7]}];
-const NB2=5;let sc2=LS.get("aire-sc2",0);const hb={};// "L"/"R" -> {band}
+/* ===== Manos libres (10 notas) =====
+   Izquierda (meñique→pulgar): Do Re Mi Fa Sol. Derecha (pulgar→meñique): La Si Do Re Mi. Suena el dedo DOBLADO.
+   Altura de cada mano, por separado, en 6 franjas: blancas, negras (+1 semitono), blancas una octava arriba, negras… */
+const NAT=[0,2,4,5,7,9,11,12,14,16],NB2=6,MID=2;// franja 2 = octava de la base (Do4), con blancas
+const hb={};// "L"/"R" -> {band}
 function band2(role,py){const pos=(1-py)*NB2;let H=hb[role];if(!H)H=hb[role]={band:Math.max(0,Math.min(NB2-1,Math.floor(pos)))};
   if(pos>H.band+1.15||pos<H.band-0.15)H.band=Math.max(0,Math.min(NB2-1,Math.floor(pos)));return H.band}
-const root2=()=>base+ton+(hb.L?hb.L.band:0);// tónica: la izquierda la corre un semitono por franja
+const bandShift=b=>(b%2)+12*(Math.floor(b/2)-Math.floor(MID/2));
+function midi2(deg,b){return base+ton+NAT[deg]+bandShift(b)}
 function processEsc2(hands){const seen=new Set();
-  /* Quién es quién: con 2 manos, la de la derecha de la pantalla es la que toca; con 1, según el lado en que esté */
-  let roles;if(hands.length>=2){const o=hands.slice(0,2).map((lm,i)=>({lm,x:lm[0].x})).sort((a,b)=>a.x-b.x);roles=[["L",o[0].lm],["R",o[1].lm]]}
+  /* Quién es quién: con 2 manos, la de la izquierda de la pantalla es la izquierda; con 1, según el lado en que esté */
+  let roles;if(hands.length>=2){const o=hands.slice(0,2).map(lm=>({lm,x:lm[0].x})).sort((a,b)=>a.x-b.x);roles=[["L",o[0].lm],["R",o[1].lm]]}
   else roles=hands.map(lm=>[lm[0].x>=0.5?"R":"L",lm]);
-  roles.sort((a,b)=>a[0]<b[0]?-1:1);// primero la izquierda, para que la escala nueva ya valga en este mismo cuadro
-  const rs=new Set();
-  roles.forEach(([role,lm])=>{rs.add(role);const py=(lm[0].y+lm[5].y+lm[9].y+lm[13].y+lm[17].y)/5;const b=band2(role,py);
+  roles.forEach(([role,lm])=>{const py=(lm[0].y+lm[5].y+lm[9].y+lm[13].y+lm[17].y)/5;const b=band2(role,py);
     TIPS.forEach((ti,j)=>{const id=role+"-"+ti;seen.add(id);const p=lm[ti];let f=fing[id];if(!f)f=fing[id]={x:p.x,y:p.y,key:-1,v:null,on:false,st:true,role,j};
       f.x+=(p.x-f.x)*0.6;f.y+=(p.y-f.y)*0.6;f.st=stretched(lm,ti,f.st);const down=!f.st;
-      if(role==="L"){if(down&&!f.on&&sc2!==j){sc2=j;LS.set("aire-sc2",sc2)}f.on=down;return}
-      const m=root2()+b+SC2[sc2].s[j];f.note=m;
+      const deg=role==="L"?4-j:5+j;const m=midi2(deg,b);f.note=m;
       if(down&&!f.on){f.on=true;f.key=m;f.v=noteOn(m,ESCV)}
       else if(!down&&f.on){f.on=false;noteOff(f.v);f.v=null;f.key=-1}
       else if(f.on&&m!==f.key){noteOff(f.v);f.key=m;f.v=noteOn(m,ESCV)}})});
-  for(const id in fing)if(!seen.has(id)){if(fing[id].v)noteOff(fing[id].v);delete fing[id]}
-  /* La franja de la izquierda queda puesta aunque la mano salga de cuadro (la escala se sostiene) */}
+  for(const id in fing)if(!seen.has(id)){if(fing[id].v)noteOff(fing[id].v);delete fing[id]}}
 function process(hands){if(isEsc2())return processEsc2(hands);if(isEsc())return processEsc(hands);// hands: arrays of 21 {x,y} already in screen coords 0..1 (mirrored if needed)
   const seen=new Set();
   hands.forEach((lm,h)=>TIPS.forEach(ti=>{const id=h+"-"+ti;seen.add(id);const p=lm[ti];let f=fing[id];if(!f)f=fing[id]={y:p.y,x:p.x,d:0,key:-1,v:null,on:false};
@@ -222,7 +218,7 @@ function process(hands){if(isEsc2())return processEsc2(hands);if(isEsc())return 
     else if(f.on&&(f.y<lineY-HY||k<0)){f.on=false;noteOff(f.v);f.v=null;f.key=-1}
     else if(f.on&&k!==f.key){noteOff(f.v);f.key=k;f.v=noteOn(base+keys[k].off)}}));
   for(const id in fing)if(!seen.has(id)){if(fing[id].v)noteOff(fing[id].v);delete fing[id]}}
-window.__test={process,hand,hb,sc2:()=>sc2,escMidi,keys:()=>keys,setLine:v=>lineY=v,fing,unlock,ensure};
+window.__test={process,hand,hb,midi2,escMidi,keys:()=>keys,setLine:v=>lineY=v,fing,unlock,ensure};
 
 /* ===== Dibujo ===== */
 const cv=$("cv"),g2=cv.getContext("2d");
@@ -255,18 +251,17 @@ function drawEsc(X,Y){
     if(f.on&&f.note!=null){g2.fillStyle="#fff";g2.font="700 13px system-ui";g2.textAlign="center";g2.lineWidth=3;g2.strokeStyle="rgba(0,0,0,.7)";const t=NOM[f.note%12];g2.strokeText(t,x,y-15);g2.fillText(t,x,y-15)}})}
 
 function drawEsc2(X,Y){const xm=X(0.5);
-  for(let b=0;b<NB2;b++){const y0=Y(1-(b+1)/NB2),y1=Y(1-b/NB2);
-    [["L",X(0),xm],["R",xm,X(1)]].forEach(([r,a,z])=>{const on=hb[r]&&hb[r].band===b;g2.fillStyle=on?"rgba(51,80,255,.2)":b%2?"rgba(255,255,255,.05)":"rgba(0,0,0,0)";g2.fillRect(a,y0,z-a,y1-y0);
+  const nm=m=>NOM[m%12]+(Math.floor(m/12)-1);
+  for(let b=0;b<NB2;b++){const y0=Y(1-(b+1)/NB2),y1=Y(1-b/NB2),blk=b%2===1;
+    [["L",X(0),xm,0,4],["R",xm,X(1),5,9]].forEach(([r,a,z,d0,d1])=>{const on=hb[r]&&hb[r].band===b;
+      g2.fillStyle=on?"rgba(51,80,255,.22)":blk?"rgba(0,0,0,.28)":"rgba(255,255,255,.06)";g2.fillRect(a,y0,z-a,y1-y0);
       g2.strokeStyle="rgba(255,255,255,.14)";g2.lineWidth=1;g2.beginPath();g2.moveTo(a,y1);g2.lineTo(z,y1);g2.stroke();
-      const lab=r==="L"?NOM[(ton+b)%12]:"+"+b;g2.fillStyle=on?"#fff":"rgba(255,255,255,.5)";g2.font="600 12px system-ui";g2.textAlign=r==="L"?"left":"right";g2.fillText(lab,r==="L"?a+6:z-6,(y0+y1)/2+4)})}
+      const lab=nm(midi2(d0,b))+" – "+nm(midi2(d1,b))+(blk?"  ♯":"");g2.fillStyle=on?"#fff":"rgba(255,255,255,.55)";g2.font="600 12px system-ui";g2.textAlign=r==="L"?"left":"right";g2.fillText(lab,r==="L"?a+6:z-6,(y0+y1)/2+4)})}
   g2.strokeStyle="rgba(255,255,255,.35)";g2.lineWidth=2;g2.setLineDash([6,6]);g2.beginPath();g2.moveTo(xm,Y(0));g2.lineTo(xm,Y(1));g2.stroke();g2.setLineDash([]);
-  const t=SC2[sc2].n+" de "+NOM[root2()%12];g2.font="800 20px system-ui";g2.textAlign="center";g2.lineWidth=4;g2.strokeStyle="rgba(0,0,0,.7)";g2.strokeText(t,xm,Y(0)+58);g2.fillStyle="#ffd84d";g2.fillText(t,xm,Y(0)+58);
-  g2.font="600 12px system-ui";g2.fillStyle="rgba(255,255,255,.7)";g2.fillText("izquierda: escala   ·   derecha: notas",xm,Y(0)+76);
+  g2.font="600 12px system-ui";g2.textAlign="center";g2.lineWidth=3;g2.strokeStyle="rgba(0,0,0,.7)";const t="izquierda: Do Re Mi Fa Sol   ·   derecha: La Si Do Re Mi";g2.strokeText(t,xm,Y(0)+58);g2.fillStyle="#ffd84d";g2.fillText(t,xm,Y(0)+58);
   drawHands(X,Y);
-  Object.values(fing).forEach(f=>{const x=X(f.x),y=Y(f.y);let lab;
-    if(f.role==="L"){const sel=f.j===sc2;g2.fillStyle=sel?"#ffd84d":"rgba(255,216,77,.45)";g2.beginPath();g2.arc(x,y,sel?10:6,0,7);g2.fill();lab=SC2[f.j].c}
-    else{g2.fillStyle=f.on?"#ff4d6d":"rgba(61,220,132,.8)";g2.beginPath();g2.arc(x,y,f.on?11:6,0,7);g2.fill();lab=f.note!=null?NOM[f.note%12]:""}
-    g2.fillStyle="#fff";g2.font="700 12px system-ui";g2.textAlign="center";g2.lineWidth=3;g2.strokeStyle="rgba(0,0,0,.7)";g2.strokeText(lab,x,y-14);g2.fillText(lab,x,y-14)})}
+  Object.values(fing).forEach(f=>{const x=X(f.x),y=Y(f.y);g2.fillStyle=f.on?"#ff4d6d":"rgba(61,220,132,.8)";g2.beginPath();g2.arc(x,y,f.on?11:6,0,7);g2.fill();
+    const lab=f.note!=null?NOM[f.note%12]:"";g2.fillStyle="#fff";g2.font="700 12px system-ui";g2.textAlign="center";g2.lineWidth=3;g2.strokeStyle="rgba(0,0,0,.7)";g2.strokeText(lab,x,y-14);g2.fillText(lab,x,y-14)})}
 
 /* ===== Cámara y detección ===== */
 const video=$("video");let stream=null,facing=LS.get("aire-facing","user"),landmarker=null,running=false,fpsT=0,fpsN=0,fps=0,lastVT=-1,lastDT=0;
@@ -318,7 +313,7 @@ $("bStart").onclick=async()=>{unlock();ensure(prog);$("bStart").disabled=true;$(
     err(e.message==="NOCAM"?"Este navegador no deja usar la cámara. Abre esta página en <b>Chrome</b> (no dentro de WhatsApp, Facebook u otra app).":"No pude abrir la cámara ("+(e.name||e.message)+"). Revisa que diste permiso a la cámara y que la página está abierta en Chrome.");return}
   try{await loadModel()}catch(e){$("bStart").disabled=false;$("bStart").textContent="▶ Iniciar cámara";err("No pude cargar el detector de manos ("+(e.message||e)+").");return}
   $("msg").hidden=true;$("hud").hidden=false;$("bCal").disabled=false;$("bStart").textContent="■ Detener";$("bStart").disabled=false;running=true;loop();if(VFC)video.requestVideoFrameCallback(onFrame);
-  tip(isEsc2()?"Mano derecha: dobla un dedo para tocar. Mano izquierda: dobla un dedo para elegir la escala. Sube o baja cada mano para correr un semitono":isEsc()?"Estira los dedos para que suenen; sube o baja la mano para recorrer la escala. Puño cerrado = silencio":"Toca 📏 Calibrar mesa con los dedos apoyados, o mueve la línea roja con Línea ↑ ↓");
+  tip(isEsc2()?"Dobla un dedo para tocar. Izquierda: Do Re Mi Fa Sol. Derecha: La Si Do Re Mi. Sube la mano: negras, y más arriba otra octava":isEsc()?"Estira los dedos para que suenen; sube o baja la mano para recorrer la escala. Puño cerrado = silencio":"Toca 📏 Calibrar mesa con los dedos apoyados, o mueve la línea roja con Línea ↑ ↓");
   $("bStart").onclick=()=>location.reload()};
 $("bFlip").onclick=async()=>{facing=facing==="user"?"environment":"user";LS.set("aire-facing",facing);releaseAll();if(stream){try{await startCam()}catch(e){err("No pude cambiar de cámara.")}}else tip(facing==="user"?"Usará la cámara de la pantalla":"Usará la cámara trasera")};
 let noteFound=false;$("bDel").onclick=()=>{switchDel(deleg==="GPU"?"CPU":"GPU");tip("Detector en modo "+deleg)};
