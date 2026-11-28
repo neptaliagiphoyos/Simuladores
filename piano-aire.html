@@ -28,6 +28,9 @@ button.on{background:var(--accent);border-color:var(--accent)}
 #msg .err{color:#ffb3c0}
 #hud{position:absolute;left:8px;top:8px;font:600 12px ui-monospace,monospace;color:#cfd6ff;background:rgba(0,0,0,.45);padding:4px 7px;border-radius:6px;pointer-events:none}
 #count{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font:800 72px system-ui;color:#fff;text-shadow:0 2px 12px #000;pointer-events:none}
+body.cam:not(.menu) header{display:none}
+#bMenu{position:absolute;right:8px;top:8px;z-index:5;width:44px;height:44px;padding:0;font-size:22px;border-radius:50%;background:rgba(23,27,51,.75);border-color:rgba(255,255,255,.25)}
+body.menu #bMenu{background:var(--accent)}
 #tip{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:6px 10px;border-radius:8px;font-size:13px;pointer-events:none;max-width:94%;text-align:center}
 </style>
 </head>
@@ -59,13 +62,14 @@ button.on{background:var(--accent);border-color:var(--accent)}
     <option value="16">Órgano</option><option value="48">Cuerdas</option><option value="73">Flauta</option><option value="80">Sintetizador</option><option value="30">Guitarra eléctrica con distorsión</option>
   </select>
   <div class="grp"><button id="oD" aria-label="Bajar octava">Oct −</button><span id="oV">Do4</span><button id="oU" aria-label="Subir octava">Oct +</button></div>
-  <div class="grp"><button id="bRit" title="Batería">🥁 Ritmo</button><select id="sRit" aria-label="Estilo de ritmo"></select><button id="bSal" title="La cámara mira tus piernas: cada salto cambia el ritmo">🦘 Saltos</button></div>
+  <div class="grp"><button id="bRit" title="Batería">🥁 Ritmo</button><select id="sRit" aria-label="Estilo de ritmo"></select><button id="bSal" title="La cámara mira tus piernas: cada salto hace un fill de batería">🦘 Saltos</button></div>
   <div class="grp" id="gLin"><button id="lU" aria-label="Subir la línea">Línea ↑</button><button id="lD" aria-label="Bajar la línea">Línea ↓</button></div>
 </header>
 <div id="stage">
   <video id="video" playsinline muted></video>
   <canvas id="cv"></canvas>
   <div id="hud" hidden></div>
+  <button id="bMenu" hidden aria-label="Mostrar u ocultar los botones">☰</button>
   <div id="count" hidden></div>
   <div id="tip" hidden></div>
   <div id="msg">
@@ -274,19 +278,24 @@ const RIT=[
  {n:"Cumbia",bpm:100,p:{36:"x.......x.......",38:"....x.......x...",42:"xx.xxx.xxx.xxx.x",56:"x...x...x...x..."}},
  {n:"Metal",bpm:150,p:{36:"x.x.x.x.x.x.x.x.",38:"....x.......x...",51:"x.x.x.x.x.x.x.x."}},
  {n:"Balada",bpm:72,p:{36:"x.........x.....",38:"....x.......x...",42:"x.x.x.x.x.x.x.x."}}];
-let rit=LS.get("aire-rit",0),ritOn=false,ritStep=0,ritT=0,ritTimer=0,DR=null;
+let rit=LS.get("aire-rit",0),ritOn=false,ritStep=0,ritT=0,ritTimer=0,DR=null,fillI=-1;
+/* Fill de batería (medio compás): redoble y toms de agudo a grave; al terminar, platillo y vuelve el mismo ritmo */
+const FILL=[[38,36],[38],[50],[50],[48],[47],[45],[43,41]];
 RIT.forEach((r,i)=>{const o=document.createElement("option");o.value=i;o.textContent=r.n;$("sRit").appendChild(o)});$("sRit").value=rit;
 async function drums(){if(!DR)DR=await pack("drums");return DR}
 function hit(n,t,v=1){const D=DR;if(!D||!D[n])return;const c=AC(),s=c.createBufferSource(),g=c.createGain();s.buffer=D[n];g.gain.value=0.55*v;s.connect(g);g.connect(master);s.start(t)}
-function ritTick(){const c=AC();const R=RIT[rit],dt=60/R.bpm/4;while(ritT<c.currentTime+0.12){const i=ritStep%16;for(const n in R.p)if(R.p[n][i]==="x")hit(n,ritT,n==="42"||n==="51"?(i%4?0.5:0.8):1);ritStep++;ritT+=dt}}
+function ritTick(){const c=AC();const R=RIT[rit],dt=60/R.bpm/4;while(ritT<c.currentTime+0.12){
+    if(fillI>=0){FILL[fillI].forEach(n=>hit(String(n),ritT,fillI===0?1:0.8+0.03*fillI));fillI++;if(fillI>=FILL.length){fillI=-1;ritStep=0;ritT+=dt;hit("49",ritT,1);hit("36",ritT,1);ritStep=1;ritT+=dt;continue}ritT+=dt;continue}
+    const i=ritStep%16;for(const n in R.p)if(R.p[n][i]==="x")hit(n,ritT,n==="42"||n==="51"?(i%4?0.5:0.8):1);ritStep++;ritT+=dt}}
+function fill(){if(!ritOn)return false;if(fillI<0)fillI=0;return true}
 async function ritStart(){unlock();try{await drums()}catch(e){tip("No pude cargar la batería");return}const c=AC();ritOn=true;ritStep=0;ritT=c.currentTime+0.05;clearInterval(ritTimer);ritTimer=setInterval(ritTick,25);ritTick();$("bRit").classList.add("on");$("bRit").textContent="⏹ Ritmo"}
 function ritStop(){ritOn=false;clearInterval(ritTimer);$("bRit").classList.remove("on");$("bRit").textContent="🥁 Ritmo"}
-function setRit(i,accent){rit=(i+RIT.length)%RIT.length;LS.set("aire-rit",rit);$("sRit").value=rit;if(ritOn){ritStep=0;ritT=Math.max(ritT,AC().currentTime+0.02);if(accent)hit("49",ritT,1)}}
+function setRit(i){rit=(i+RIT.length)%RIT.length;LS.set("aire-rit",rit);$("sRit").value=rit;if(ritOn){ritStep=0;fillI=-1;ritT=Math.max(ritT,AC().currentTime+0.02)}}
 $("bRit").onclick=()=>ritOn?ritStop():ritStart();
-$("sRit").onchange=()=>setRit(+$("sRit").value,false);
+$("sRit").onchange=()=>setRit(+$("sRit").value);
 
 /* ===== Saltos: detector de cuerpo (MediaPipe Pose lite) =====
-   Cada salto pasa al siguiente ritmo. Se mira la altura de los tobillos (o de la cadera si no se ven los pies)
+   Cada salto toca un fill de batería en el ritmo elegido (no cambia el ritmo). Se mira la altura de los tobillos (o de la cadera si no se ven los pies)
    contra su nivel de reposo, medido en largos de tronco para que funcione cerca o lejos de la cámara. */
 let poseOn=false,poser=null,poseN=0,lastPose=null,jumps=0;
 const J={base:null,air:false,t:0};
@@ -301,14 +310,14 @@ function jumpStep(lm,now){// lm: 33 puntos {x,y,visibility}; devuelve true si em
     J.base.y+=(y-J.base.y)*(y>J.base.y?0.3:0.04)}// reposo: sigue rápido si baja (se agachó), lento si sube
   else if(up<0.1)J.air=false;
   return false}
-function onJump(){jumps++;setRit(rit+1,true);tip("🦘 ¡Salto! Ritmo: "+RIT[rit].n+(ritOn?"":" (toca 🥁 Ritmo para oírlo)"))}
+function onJump(){jumps++;if(!fill())tip("🦘 Salto: toca 🥁 Ritmo para que suene el fill")}
 async function loadPose(){if(poser)return poser;const {FilesetResolver,PoseLandmarker}=await import("./aire-mp/vision_bundle.mjs");
   const files=await FilesetResolver.forVisionTasks(new URL("aire-mp/wasm",location.href).href);
   poser=await PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:new URL("aire-mp/pose_landmarker_lite.task",location.href).href,delegate:"CPU"},runningMode:"VIDEO",numPoses:1,minPoseDetectionConfidence:0.4,minPosePresenceConfidence:0.4,minTrackingConfidence:0.4});return poser}
 $("bSal").onclick=async()=>{if(poseOn){poseOn=false;lastPose=null;$("bSal").classList.remove("on");tip("Saltos apagado");return}
   $("bSal").textContent="🦘 Cargando…";try{await loadPose()}catch(e){$("bSal").textContent="🦘 Saltos";tip("No pude cargar el detector de cuerpo ("+(e.message||e)+")");return}
   $("bSal").textContent="🦘 Saltos";poseOn=true;J.base=null;$("bSal").classList.add("on");if(!ritOn)ritStart();
-  tip("Aléjate hasta que la cámara vea tu cuerpo hasta los pies. Cada salto cambia el ritmo")};
+  tip("Aléjate hasta que la cámara vea tu cuerpo hasta los pies. Cada salto hace un fill de batería")};
 function detectPose(now){if(!poseOn||!poser)return;if((poseN++)%2)return;// cada 2 cuadros, para no frenar a las manos
   let r=null;try{r=poser.detectForVideo(video,now)}catch(e){return}
   const mir=facing==="user";const lm=r&&r.landmarks&&r.landmarks[0];
@@ -317,9 +326,9 @@ function detectPose(now){if(!poseOn||!poser)return;if((poseN++)%2)return;// cada
 function drawPose(){if(!poseOn||!lastPose)return;const X=x=>vr.x+x*vr.w,Y=y=>vr.y+y*vr.h;const P=lastPose;
   g2.strokeStyle=J.air?"#ffd84d":"rgba(255,216,77,.6)";g2.lineWidth=J.air?6:4;
   [[11,12],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]].forEach(([a,b])=>{if((P[a].visibility??1)<0.5||(P[b].visibility??1)<0.5)return;g2.beginPath();g2.moveTo(X(P[a].x),Y(P[a].y));g2.lineTo(X(P[b].x),Y(P[b].y));g2.stroke()});
-  g2.font="700 14px system-ui";g2.textAlign="right";g2.fillStyle="#ffd84d";g2.fillText("🦘 "+jumps+" · "+RIT[rit].n,vr.x+vr.w-8,vr.y+vr.h-10)}
+  g2.font="700 14px system-ui";g2.textAlign="right";g2.fillStyle="#ffd84d";g2.fillText("🦘 "+jumps+(fillI>=0?" · ¡FILL!":"")+" · "+RIT[rit].n,vr.x+vr.w-8,vr.y+vr.h-10)}
 
-Object.assign(window.__test,{jumpStep,J,rit:()=>rit,setRit,ritStart,ritOn:()=>ritOn,jumps:()=>jumps,loadPose,lastPose:()=>lastPose,setPose:v=>poseOn=v});
+Object.assign(window.__test,{fillI:()=>fillI,jumpStep,J,rit:()=>rit,setRit,ritStart,ritOn:()=>ritOn,jumps:()=>jumps,loadPose,lastPose:()=>lastPose,setPose:v=>poseOn=v});
 
 /* ===== Cámara y detección ===== */
 const video=$("video");let stream=null,facing=LS.get("aire-facing","user"),landmarker=null,running=false,fpsT=0,fpsN=0,fps=0,lastVT=-1,lastDT=0;
@@ -370,11 +379,13 @@ $("bStart").onclick=async()=>{unlock();ensure(prog);$("bStart").disabled=true;$(
   try{await startCam()}catch(e){$("bStart").disabled=false;$("bStart").textContent="▶ Iniciar cámara";
     err(e.message==="NOCAM"?"Este navegador no deja usar la cámara. Abre esta página en <b>Chrome</b> (no dentro de WhatsApp, Facebook u otra app).":"No pude abrir la cámara ("+(e.name||e.message)+"). Revisa que diste permiso a la cámara y que la página está abierta en Chrome.");return}
   try{await loadModel()}catch(e){$("bStart").disabled=false;$("bStart").textContent="▶ Iniciar cámara";err("No pude cargar el detector de manos ("+(e.message||e)+").");return}
-  $("msg").hidden=true;$("hud").hidden=false;$("bCal").disabled=false;$("bStart").textContent="■ Detener";$("bStart").disabled=false;running=true;loop();if(VFC)video.requestVideoFrameCallback(onFrame);
+  $("msg").hidden=true;$("hud").hidden=false;$("bMenu").hidden=false;document.body.classList.add("cam");requestAnimationFrame(fit);$("bCal").disabled=false;$("bStart").textContent="■ Detener";$("bStart").disabled=false;running=true;loop();if(VFC)video.requestVideoFrameCallback(onFrame);
   tip(isEsc2()?"Dobla un dedo para tocar. Izquierda: Do Re Mi Fa Sol. Derecha: La Si Do Re Mi. Sube la mano: negras, y más arriba otra octava":isEsc()?"Estira los dedos para que suenen; sube o baja la mano para recorrer la escala. Puño cerrado = silencio":"Toca 📏 Calibrar mesa con los dedos apoyados, o mueve la línea roja con Línea ↑ ↓");
   $("bStart").onclick=()=>location.reload()};
 $("bFlip").onclick=async()=>{facing=facing==="user"?"environment":"user";LS.set("aire-facing",facing);releaseAll();if(stream){try{await startCam()}catch(e){err("No pude cambiar de cámara.")}}else tip(facing==="user"?"Usará la cámara de la pantalla":"Usará la cámara trasera")};
 let noteFound=false;$("bDel").onclick=()=>{switchDel(deleg==="GPU"?"CPU":"GPU");tip("Detector en modo "+deleg)};
+/* Con la cámara andando, los botones se esconden en ☰ para que el video se vea completo */
+$("bMenu").onclick=()=>{document.body.classList.toggle("menu");$("bMenu").textContent=document.body.classList.contains("menu")?"✕":"☰";requestAnimationFrame(fit)};
 let tipT=0;function tip(m){$("tip").textContent=m;$("tip").hidden=false;clearTimeout(tipT);tipT=setTimeout(()=>$("tip").hidden=true,4500)}
 $("bCal").onclick=()=>{releaseAll();let n=3;const ys=[];const c=$("count");c.hidden=false;c.textContent=n;tip("Deja los dedos apoyados sobre la mesa");const saved=lineY;lineY=2;
   const sample=setInterval(()=>{lastHands.forEach(lm=>[8,12,16,20].forEach(i=>ys.push(lm[i].y)))},100);
