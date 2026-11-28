@@ -112,8 +112,11 @@ function noteOn(midi,vol=1){if(window.__onNote)window.__onNote(performance.now()
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.35*vol,t+0.008);if(PERC.includes(p))g.gain.setTargetAtTime(0.02,t+0.05,0.7);o.start(t);return{s:o,g}}
   const base=midi<60?48:72;const bu=B[base]?base:(B[48]?48:72);const s=c.createBufferSource();const L=PERC.includes(p)?null:loopBuf(B[bu],bu);s.buffer=L?L.buf:B[bu];s.playbackRate.value=Math.pow(2,(midi-bu)/12);
   if(L&&L.le){s.loop=true;s.loopStart=L.ls;s.loopEnd=L.le}
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.85*vol,t+0.006);s.connect(g);s.start(t);return{s,g}}
-const LOOPS=new Map();
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.85*vol,t+0.006);s.connect(g);s.start(t,headOf(B[bu]));return{s,g}}
+const LOOPS=new Map(),HEAD=new Map();
+/* Las muestras MP3 traen 15 a 100 ms de silencio o subida lenta al inicio: se arranca donde el sonido ya se oye (3 % del pico, menos 2 ms) */
+function headOf(buf){let h=HEAD.get(buf);if(h!=null)return h;const d=buf.getChannelData(0);let mx=0;for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>mx)mx=a}
+  let i=0;while(i<d.length&&Math.abs(d[i])<mx*0.03)i++;h=Math.max(0,i/buf.sampleRate-0.002);if(h>0.3)h=0;HEAD.set(buf,h);return h}
 function loopBuf(buf,bu){let L=LOOPS.get(buf);if(L)return L;const f=440*Math.pow(2,(bu-69)/12),ls=1.4,le=ls+Math.max(1,Math.round(1.2*f))/f;
   if(buf.duration<le+0.05){L={buf,ls:0,le:0};LOOPS.set(buf,L);return L}
   const sr=buf.sampleRate,a=Math.round(ls*sr),b=Math.round(le*sr),F=Math.min(Math.round(0.25*sr),a,Math.floor((b-a)/2));
@@ -175,7 +178,11 @@ const ESCV=0.3;// volumen por nota en Escalas (suenan hasta 10 a la vez)
 const PIP={4:3,8:6,12:10,16:14,20:18};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 /* Dedo estirado: la yema más lejos de la muñeca que la articulación media (pulgar: comparado con la base del meñique). Con margen para que no parpadee. */
-function stretched(lm,ti,was){const ref=ti===4?lm[17]:lm[0];const r=dist(lm[ti],ref)/Math.max(1e-6,dist(lm[PIP[ti]],ref));return was?r>1.02:r>1.12}
+function bendRatio(lm,ti){const ref=ti===4?lm[17]:lm[0];return dist(lm[ti],ref)/Math.max(1e-6,dist(lm[PIP[ti]],ref))}
+function stretched(lm,ti,was){const r=bendRatio(lm,ti);return was?r>1.02:r>1.12}
+/* Para que suene antes: si el dedo se está doblando rápido (la relación cae más de 0.06 en un cuadro) y ya pasó de 1.10, cuenta como apretado sin esperar a que termine de doblarse */
+function pressed(f,lm,ti){const r=bendRatio(lm,ti);const fast=f.r!=null&&f.r-r>0.06&&r<1.10;f.r=r;
+  if(f.st){if(r<=1.02||fast)f.st=false}else if(r>1.12)f.st=true;return !f.st}
 const hand={};// h -> {pos, band}
 function processEsc(hands){const seen=new Set(),hs=new Set();
   hands.forEach((lm,h)=>{hs.add(h);
@@ -209,7 +216,7 @@ function processEsc2(hands){const seen=new Set();
   else roles=hands.map(lm=>[lm[0].x>=0.5?"R":"L",lm]);
   roles.forEach(([role,lm])=>{const py=(lm[0].y+lm[5].y+lm[9].y+lm[13].y+lm[17].y)/5;const b=band2(role,py);
     TIPS.forEach((ti,j)=>{const id=role+"-"+ti;seen.add(id);const p=lm[ti];let f=fing[id];if(!f)f=fing[id]={x:p.x,y:p.y,key:-1,v:null,on:false,st:true,role,j};
-      f.x+=(p.x-f.x)*0.6;f.y+=(p.y-f.y)*0.6;f.st=stretched(lm,ti,f.st);const down=!f.st;
+      f.x+=(p.x-f.x)*0.6;f.y+=(p.y-f.y)*0.6;const down=pressed(f,lm,ti);
       const deg=role==="L"?4-j:5+j;const m=midi2(deg,b);f.note=m;
       if(down&&!f.on){f.on=true;f.key=m;f.v=noteOn(m,ESCV)}
       else if(!down&&f.on){f.on=false;noteOff(f.v);f.v=null;f.key=-1}
@@ -224,7 +231,7 @@ function process(hands){if(isEsc2())return processEsc2(hands);if(isEsc())return 
     else if(f.on&&(f.y<lineY-HY||k<0)){f.on=false;noteOff(f.v);f.v=null;f.key=-1}
     else if(f.on&&k!==f.key){noteOff(f.v);f.key=k;f.v=noteOn(base+keys[k].off)}}));
   for(const id in fing)if(!seen.has(id)){if(fing[id].v)noteOff(fing[id].v);delete fing[id]}}
-window.__test={process,hand,hb,midi2,escMidi,keys:()=>keys,setLine:v=>lineY=v,fing,unlock,ensure};
+window.__test={headOf,process,hand,hb,midi2,escMidi,keys:()=>keys,setLine:v=>lineY=v,fing,unlock,ensure};
 
 /* ===== Dibujo ===== */
 const cv=$("cv"),g2=cv.getContext("2d");
