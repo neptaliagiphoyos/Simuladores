@@ -62,7 +62,8 @@ body.menu #bMenu{background:var(--accent)}
     <option value="16">Órgano</option><option value="48">Cuerdas</option><option value="73">Flauta</option><option value="80">Sintetizador</option><option value="30">Guitarra eléctrica con distorsión</option>
   </select>
   <div class="grp"><button id="oD" aria-label="Bajar octava">Oct −</button><span id="oV">Do4</span><button id="oU" aria-label="Subir octava">Oct +</button></div>
-  <div class="grp"><button id="bRit" title="Batería">🥁 Ritmo</button><select id="sRit" aria-label="Estilo de ritmo"></select><button id="bSal" title="La cámara mira tus piernas: cada salto hace un fill de batería">🦘 Saltos</button></div>
+  <!-- Ritmo y saltos quedan apagados por pedido de Miguel (2026-11-28): cargaban el celular y el sonido se distorsionaba -->
+  <div class="grp" hidden><button id="bRit" title="Batería">🥁 Ritmo</button><select id="sRit" aria-label="Estilo de ritmo"></select><button id="bSal" title="La cámara mira tus piernas: cada salto hace un fill de batería">🦘 Saltos</button></div>
   <div class="grp" id="gLin"><button id="lU" aria-label="Subir la línea">Línea ↑</button><button id="lD" aria-label="Bajar la línea">Línea ↓</button></div>
 </header>
 <div id="stage">
@@ -170,7 +171,7 @@ function releaseAll(){for(const id in fing){if(fing[id].v)noteOff(fing[id].v);de
 /* Filtro adaptativo: con el dedo quieto se suaviza (quita el temblor); en movimiento pasa casi directo,
    así la nota sale en la misma detección en que la yema cruza la línea (antes tardaba 1 a 2 detecciones más).
    Se probó además predecir el cruce, pero daba notas falsas cuando el dedo frenaba justo encima de la línea. */
-const ESCV=0.42;// volumen por nota en Escalas (suenan hasta 10 a la vez)
+const ESCV=0.3;// volumen por nota en Escalas (suenan hasta 10 a la vez)
 const PIP={4:3,8:6,12:10,16:14,20:18};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 /* Dedo estirado: la yema más lejos de la muñeca que la articulación media (pulgar: comparado con la base del meñique). Con margen para que no parpadee. */
