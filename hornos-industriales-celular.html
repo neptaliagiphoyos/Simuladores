@@ -1,0 +1,1424 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+</head>
+<body class="cel">
+<title>Hornos industriales</title>
+<style>
+:root{--bg:#05070f;--card:#0d1322;--card2:#121a2e;--line:#1f2a44;--tx:#e7ecf7;--mut:#8f9bb8;--ac:#3ea6ff;--ok:#38d39f;--warn:#f5b942;--bad:#ff6b6b;--sel:#5fd4ff}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.app{max-width:540px;margin:0 auto;padding:10px 12px 40px;display:flex;flex-direction:column;gap:10px}
+header h1{font-size:19px;margin:4px 0 0;font-weight:700;letter-spacing:.2px}
+header p{margin:2px 0 0;color:var(--mut);font-size:12.5px}
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:1 0 auto;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--mut);font:600 13px system-ui;cursor:pointer;min-height:42px}
+.tabs button.on{background:var(--ac);color:#04101f;border-color:var(--ac)}
+.cvwrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#070b16}
+canvas#cv{display:block;width:100%;touch-action:pan-y}
+.hud{position:absolute;left:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none;max-width:calc(100% - 16px)}
+.hud span{background:rgba(5,8,18,.75);border:1px solid rgba(255,255,255,.08);padding:3px 8px;border-radius:8px;font-size:12px;font-variant-numeric:tabular-nums}
+.hud b{color:#fff}
+.cvbar{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}
+.cvbar button{background:rgba(5,8,18,.78);border:1px solid rgba(255,255,255,.14);color:#dbe6ff;border-radius:9px;padding:6px 10px;font:600 12px system-ui;cursor:pointer;min-height:36px}
+.cvbar button.on{border-color:var(--ac);color:#fff;background:rgba(62,166,255,.25)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.card h2{font-size:14px;margin:0 0 8px;color:#cfd8ee}
+.row{display:grid;grid-template-columns:100px 1fr 82px;align-items:center;gap:8px;margin:7px 0}
+.row label{font-size:12.5px;color:var(--mut)}
+.row output{font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums;color:#fff}
+input[type=range]{width:100%;accent-color:var(--ac);height:30px}
+select{width:100%;background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px;font:13px system-ui;min-height:38px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.pills button{padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--mut);font:600 12.5px system-ui;cursor:pointer;min-height:36px}
+.pills button.on{background:rgba(62,166,255,.18);border-color:var(--ac);color:#dff0ff}
+.chips button{display:flex;align-items:center;gap:6px}
+.chips i{display:inline-block;width:11px;height:11px;border-radius:3px;border:1px solid rgba(255,255,255,.25)}
+.chips button.on{background:rgba(95,212,255,.16);border-color:var(--sel);color:#e6f8ff}
+.sub{font-size:11.5px;color:var(--mut);margin:12px 0 2px;text-transform:uppercase;letter-spacing:.6px}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.res>div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:7px 9px}
+.res .k{font-size:11px;color:var(--mut)}
+.res .v{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.res .v small{font-size:11px;font-weight:500;color:var(--mut)}
+.res .ok{color:var(--ok)}.res .warn{color:var(--warn)}.res .bad{color:var(--bad)}
+.alertas{display:flex;flex-direction:column;gap:6px}
+.al{border-radius:10px;padding:7px 10px;font-size:12.5px}
+.al.warn{background:rgba(245,185,66,.12);border:1px solid rgba(245,185,66,.45);color:#ffe2a6}
+.al.bad{background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.5);color:#ffc9c9}
+.al.ok{background:rgba(56,211,159,.10);border:1px solid rgba(56,211,159,.4);color:#c4f5e2}
+.ref{border-radius:10px;padding:7px 10px;font-size:12px;background:rgba(62,166,255,.08);border:1px solid rgba(62,166,255,.35);color:#cfe6ff}
+.capa{display:grid;grid-template-columns:14px 1fr 34px;gap:6px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.capa .sw{width:14px;height:34px;border-radius:4px;border:1px solid rgba(255,255,255,.2)}
+.capa .x{background:transparent;border:1px solid var(--line);color:var(--mut);border-radius:8px;min-height:34px;cursor:pointer;font-size:15px}
+.capa .x:disabled{opacity:.3;cursor:default}
+.capa .e{grid-column:2/4;display:grid;grid-template-columns:1fr 70px;gap:8px;align-items:center}
+.capa .e output{text-align:right;font-size:12.5px;font-variant-numeric:tabular-nums}
+.btns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.btns button{flex:1;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:600 12.5px system-ui;cursor:pointer;min-height:40px}
+table.t{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+table.t th{color:var(--mut);font-weight:600;text-align:left;padding:4px 4px;border-bottom:1px solid var(--line);font-size:11px}
+table.t td{padding:5px 4px;border-bottom:1px solid rgba(31,42,68,.6);vertical-align:top}
+table.t td.n{text-align:right;white-space:nowrap}
+.bar{height:7px;border-radius:4px;background:#1a2440;overflow:hidden;margin-top:3px;min-width:50px}
+.bar b{display:block;height:100%}
+.det .prop{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12.5px}
+.det .prop div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dotted rgba(143,155,184,.25);padding:2px 0}
+.det .prop span{color:var(--mut)}
+.det .comp{display:flex;height:16px;border-radius:6px;overflow:hidden;margin:6px 0 4px;border:1px solid var(--line)}
+.det .comp b{display:block;height:100%}
+.det .cl{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--mut)}
+.det .cl i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
+.qrow{display:grid;grid-template-columns:1fr 92px 26px;gap:8px;align-items:center;font-size:12px;margin:4px 0}
+.qrow .bar{margin:0}
+.det p{margin:6px 0;font-size:12.5px;color:#c8d1e6}
+.tag{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:6px;border:1px solid var(--line);color:var(--mut);margin-left:6px;vertical-align:1px}
+.info p{margin:6px 0;color:#c8d1e6;font-size:13px}
+.ley{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:8px;font-size:12px;color:var(--mut)}
+.ley i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+.sup p,.sup li{font-size:12.5px;color:#b9c3db}
+.sup code{font-size:12px;color:#dfe7ff}
+.sup ul{padding-left:18px;margin:6px 0}
+.mini{font-size:11.5px;color:var(--mut)}
+kbd{background:#1a2440;border:1px solid #2c3a5e;border-bottom-width:2px;border-radius:5px;padding:0 5px;font:600 11.5px ui-monospace,monospace;color:#dfe7ff}
+#cardAtajos{display:none}
+.scroll{overflow-x:auto}
+/* ---- PC ---- */
+body.pc .app{max-width:1500px;display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-areas:"hd ctrl" "tabs ctrl" "cv ctrl" "comp ctrl" "al ctrl" "res ctrl" "tab ctrl" "info ctrl" "sup ctrl";align-items:start;gap:12px 16px;padding:14px 18px 40px}
+body.pc header{grid-area:hd}body.pc .tabs{grid-area:tabs}body.pc .cvwrap{grid-area:cv}body.pc #cardComp{grid-area:comp}body.pc #alertas{grid-area:al}body.pc #cardRes{grid-area:res}body.pc #cardTab{grid-area:tab}body.pc #cardInfo{grid-area:info}body.pc #cardSup{grid-area:sup}
+body.pc .side{grid-area:ctrl;position:sticky;top:10px;max-height:calc(100vh - 20px);overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+body.pc #cardAtajos{display:block}
+body.pc .res{grid-template-columns:repeat(4,1fr)}
+body.pc header h1{font-size:22px}
+body.pc .tabs button{flex:0 0 auto;padding:9px 18px}
+body.pc .det .prop{grid-template-columns:1fr 1fr 1fr}
+body.cel .side{display:contents}
+/* ---- barra inferior (celular) ---- */
+.bnav{display:none}
+body.cel .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(9,13,26,.96);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}
+body.cel .bnav button{flex:1;min-height:48px;background:transparent;border:0;color:var(--mut);font:600 10.5px system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;border-radius:10px}
+body.cel .bnav button b{font-size:17px;font-weight:400}
+body.cel .bnav button.on{color:#dff0ff;background:rgba(62,166,255,.16)}
+body.cel .app{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+body.cel #cardCtrl,body.cel #cardRes,body.cel #cardComp,body.cel #cardSup,body.cel .cvwrap{scroll-margin-top:8px}
+</style>
+<div class="app">
+<header><h1 id="titulo">Hornos industriales</h1><p>Despiece, perfil térmico, química, cargas, quemadores y chimenea · valores típicos de referencia</p></header>
+<div class="tabs" id="tabs"><button data-v="despiece" class="on">Despiece 3D</button><button data-v="perfil">Perfil térmico</button><button data-v="chim">Quemador y chimenea</button></div>
+<div class="cvwrap" id="cvwrap"><canvas id="cv"></canvas><div class="hud" id="hud"></div><div class="cvbar" id="cvbar"></div></div>
+
+<div class="card" id="cardComp">
+  <h2>Componentes <span class="mini">· toca una pieza en el dibujo o aquí</span></h2>
+  <div class="pills chips" id="chips"></div>
+  <div class="det" id="det"></div>
+</div>
+<div class="alertas" id="alertas"></div>
+
+<div class="side">
+<div class="card" id="cardCtrl">
+  <h2>Tipo de horno</h2>
+  <div class="pills" id="tipos"></div>
+  <div class="mini" id="tipoDesc"></div>
+  <div class="sub">Dimensiones y operación</div>
+  <div id="dims"></div>
+  <div class="sub">Revestimiento de paredes y techo <span class="mini">(cara caliente → exterior)</span></div>
+  <div id="capasEd"></div>
+  <div class="btns"><button id="addCapa">+ Agregar capa</button><button id="rstCapas">↺ Capas típicas</button></div>
+  <div id="solEdW">
+    <div class="sub">Solera y cimentación</div>
+    <div id="solEd"></div>
+    <div class="btns"><button id="addSol">+ Capa de solera</button></div>
+    <div class="row"><label>Losa de concreto</label><input type="range" id="losa" min="150" max="1000" step="25"><output id="olosa"></output></div>
+    <div class="pills" id="ventP"><button data-x="1">Solera ventilada</button><button data-x="0">Losa sobre el suelo</button></div>
+  </div>
+  <div class="row"><label id="lcarga">Carga</label><input type="range" id="carga" min="0" max="400" step="1"><output id="ocarga"></output></div>
+  <div class="row"><label>Suelo q adm.</label><input type="range" id="qadm" min="50" max="400" step="10"><output id="oqadm"></output></div>
+  <div class="sub">Ambiente químico de la cara caliente</div>
+  <div class="pills" id="escP"><button data-x="1">Con escoria / fundido</button><button data-x="0">Sin escoria</button></div>
+  <div class="row" id="rowCS"><label>Basicidad C/S</label><input type="range" id="cs" min="0.2" max="3.5" step="0.1"><output id="ocs"></output></div>
+  <div class="row"><label>Álcalis</label><select id="alc"><option value="0">Bajos</option><option value="1">Medios</option><option value="2">Altos (sales, cemento)</option></select><span></span></div>
+  <div class="pills" id="atmP"><button data-x="ox">Atmósfera oxidante</button><button data-x="red">Reductora (CO, H₂)</button></div>
+  <div class="pills" id="cicP"><button data-x="1">Operación intermitente</button><button data-x="0">Continua</button></div>
+  <div class="sub">Combustión</div>
+  <div class="row"><label>Combustible</label><select id="fuel"></select><span></span></div>
+  <div class="row"><label>Exceso de aire λ</label><input type="range" id="lam" min="1" max="2" step="0.01"><output id="olam"></output></div>
+  <div class="row"><label>Aire precalentado</label><input type="range" id="tpre" min="0" max="1100" step="10"><output id="otpre"></output></div>
+  <div class="row"><label>T. gases salida</label><input type="range" id="tg" min="120" max="1400" step="10"><output id="otg"></output></div>
+  <div class="row"><label>Calor útil</label><input type="range" id="qu" min="0" max="1" step="0.001"><output id="oqu"></output></div>
+  <div class="row"><label>N.º quemadores</label><input type="range" id="nq" min="1" max="16" step="1"><output id="onq"></output></div>
+  <div class="sub">Chimenea</div>
+  <div class="row"><label>Altura</label><input type="range" id="chH" min="3" max="150" step="1"><output id="ochH"></output></div>
+  <div class="row"><label>Diámetro int.</label><input type="range" id="chD" min="0.15" max="6" step="0.05"><output id="ochD"></output></div>
+  <div class="row"><label>Tiro requerido</label><input type="range" id="chR" min="10" max="600" step="5"><output id="ochR"></output></div>
+  <div class="sub">Vista</div>
+  <div class="row"><label>Despiece</label><input type="range" id="ex" min="0" max="1" step="0.01" value="0.55"><output id="oex"></output></div>
+  <div class="pills" id="vtog"><button data-t="temp">🌡 Colores por temperatura</button><button data-t="et" class="on">Etiquetas</button><button data-t="pausa">⏸ Pausa</button></div>
+</div>
+<div class="card" id="cardAtajos"><h2>Atajos de teclado</h2>
+  <div class="mini" style="line-height:2"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> vistas · <kbd>E</kbd> armar/despiezar · <kbd>T</kbd> colores por temperatura · <kbd>L</kbd> etiquetas · <kbd>Espacio</kbd> pausa · <kbd>↑</kbd><kbd>↓</kbd> pieza anterior/siguiente · <kbd>+</kbd><kbd>−</kbd> temperatura interior ±25 °C</div>
+</div>
+</div>
+
+<div class="card" id="cardRes"><h2>Resultados</h2><div class="res" id="res"></div></div>
+<div class="card" id="cardTab"><h2>Estado de cada capa</h2><div class="scroll" id="tab"></div></div>
+<div class="card info" id="cardInfo"></div>
+<div class="card sup" id="cardSup">
+  <h2>Supuestos del modelo y fuentes</h2>
+  <div class="ref"><b>Todos los datos de materiales son valores TÍPICOS de referencia</b> (rangos de catálogo y normas ASTM), no de un fabricante en particular. Para diseñar se debe usar la ficha técnica del proveedor elegido.</div>
+  <ul>
+    <li><b>Conducción:</b> régimen permanente, 1D por capas. Pared plana <code>q = (T<sub>i</sub> − T<sub>a</sub>) / (Σ e/k + 1/h<sub>e</sub>)</code>; cilindro <code>Q/L = ΔT / (Σ ln(r₂/r₁)/(2πk) + 1/(2πr<sub>e</sub>h<sub>e</sub>))</code>. La conductividad k(T) se interpola de tablas y se promedia en cada capa; se itera hasta converger. La cara caliente se toma igual a la temperatura interior (conservador).</li>
+    <li><b>Superficie exterior:</b> <code>h<sub>e</sub> = h<sub>rad</sub> + h<sub>conv</sub></code>, radiación con ε editable y convección natural <code>1,31·ΔT<sup>1/3</sup></code> combinada con convección forzada por viento (placa: 3,8·v; cilindro: correlación de Hilpert).</li>
+    <li><b>Solera:</b> el suelo se modela como medio semi-infinito (k = 1,2 W/m·K). La solera ventilada tiene canales de aire (h = 10 W/m²K, aire a T<sub>a</sub>+20 °C) entre el refractario y la losa. Límite del concreto: 65 °C sostenido, 93 °C local (ACI 349, apéndice de temperatura).</li>
+    <li><b>Dilatación:</b> <code>ΔL = α·(T<sub>media</sub> − 20)·L</code>. En el horno rotatorio se compara el crecimiento radial del ladrillo con el de la carcasa (apriete) y se calcula el alargamiento axial de la carcasa.</li>
+    <li><b>Acero a temperatura:</b> factores de reducción k<sub>y,θ</sub> y k<sub>E,θ</sub> de EN 1993-1-2. Límite práctico de carcasa 350–400 °C por fluencia lenta.</li>
+    <li><b>Química:</b> la resistencia de la cara caliente (0–5) a escoria ácida/básica (según C/S = CaO/SiO₂), álcalis, atmósfera, choque térmico e hidratación es una escala cualitativa de manuales de refractarios; la nota final es la del factor más desfavorable.</li>
+    <li><b>Combustión:</b> <code>η = 1 − (1+λ·AFR)·c<sub>p</sub>·(T<sub>g</sub> − T<sub>a</sub>) / (PCI + λ·AFR·c<sub>p,aire</sub>·(T<sub>pre</sub> − T<sub>a</sub>))</code>; potencia = (calor útil + pérdidas por paredes) / η. Temperatura de llama adiabática con c<sub>p</sub> = 1,25 kJ/kg·K y corrección aproximada por disociación sobre 1800 °C. No se modelan reacciones del proceso (p. ej. calcinación en el horno de cemento).</li>
+    <li><b>Chimenea:</b> tiro <code>Δp = g·H·(ρ<sub>aire</sub> − ρ<sub>gases</sub>)</code> con ρ = 1,293·273/T (aire) y 1,30·273/T (gases), menos fricción (f = 0,02) y pérdida de salida. Se supone temperatura constante de los gases dentro de la chimenea.</li>
+    <li><b>Cargas:</b> pesos de cada capa por volumen × densidad; bastidor de acero +25 % (cámaras) o llantas y refuerzos +15 % (rotatorio). En el rotatorio la reacción por apoyo se reparte por igual y la presión al suelo incluye ≈40 % por el peso del pilar.</li>
+    <li><b>Calentamiento:</b> el tiempo mínimo es el mayor entre el que permite la energía de los quemadores y el que permite la velocidad de calentamiento típica de la capa más delicada (p. ej. concretos ≈30 °C/h, sílice ≈25 °C/h).</li>
+  </ul>
+  <p class="mini"><b>Fuentes:</b> Harbison-Walker, <i>Handbook of Refractory Practice</i>; Routschka y Wuthnow, <i>Pocket Manual Refractory Materials</i>; Schacht, <i>Refractories Handbook</i>; Trinks et al., <i>Industrial Furnaces</i>; Incropera, <i>Fundamentos de transferencia de calor</i>; normas ASTM C27, C155, C401, C416, C455, C533, C612, C892; EN 1094-7; EN 1993-1-2; ACI 349 y ACI 307; Peray, <i>The Rotary Cement Kiln</i>.</p>
+  <p class="mini">Herramienta didáctica. No reemplaza el diseño del proveedor de refractarios, el cálculo estructural ni la normativa vigente.</p>
+</div>
+</div>
+<nav class="bnav" id="bnav"><button data-s="cvwrap" class="on"><b>🔥</b>Dibujo</button><button data-s="cardComp"><b>🧩</b>Piezas</button><button data-s="cardCtrl"><b>⚙️</b>Datos</button><button data-s="cardRes"><b>📊</b>Resultados</button><button data-s="cardSup"><b>📚</b>Fuentes</button></nav>
+<script>
+/* ===== Hornos industriales: datos de materiales (valores TÍPICOS de referencia) y cálculo ===== */
+var SIG = 5.670e-8, G = 9.81;
+
+/* k: puntos [T °C, k W/m·K]; tmax: temperatura máxima de servicio continuo (típica);
+   a: dilatación media ×1e-6/K; rho kg/m³; cp J/kg·K; ccs MPa (resistencia a compresión en frío);
+   rul °C (refractariedad bajo carga T0,5); por %: porosidad aparente;
+   q: resistencia química 0-5 → ac escoria ácida, ba escoria básica, al álcalis, red atm. reductora/CO,
+      ox atm. oxidante, hid humedad/vapor en paradas, ts choque térmico */
+var MAT = {
+  fireclay: {n:'Ladrillo sílico-aluminoso (42 % Al₂O₃)', c:'#c98a4b', vc:60, tipo:'trabajo', lad:1, rho:2200, tmax:1400, a:5.5, cp:1000, ccs:35, rul:1350, por:16,
+    k:[[20,1.0],[400,1.1],[1000,1.3],[1400,1.45]], q:{ac:3,ba:1,al:2,red:3,ox:5,hid:5,ts:4},
+    comp:{'Al₂O₃':42,'SiO₂':53,'Fe₂O₃':1.8,'TiO₂':1.8,'otros':1.4}, norma:'ASTM C27 (alta servicio)',
+    nota:'Semi-ácido. Con Fe₂O₃ alto y atmósfera de CO se desintegra por depósito de carbono (≈400–600 °C): usar calidad baja en hierro.'},
+  aa70: {n:'Ladrillo de alta alúmina 70 %', c:'#d9a86c', vc:50, tipo:'trabajo', lad:1, rho:2550, tmax:1600, a:6.0, cp:1050, ccs:60, rul:1450, por:18,
+    k:[[20,1.5],[400,1.55],[1000,1.65],[1400,1.75]], q:{ac:3,ba:3,al:3,red:4,ox:5,hid:5,ts:3},
+    comp:{'Al₂O₃':70,'SiO₂':25,'Fe₂O₃':1.5,'TiO₂':2.5,'otros':1}, norma:'ASTM C27 (clase 70 %)',
+    nota:'Neutro. Buen compromiso entre escorias ácidas y básicas moderadas.'},
+  aa85: {n:'Ladrillo de alta alúmina 85 %', c:'#e6c48f', vc:50, tipo:'trabajo', lad:1, rho:2850, tmax:1700, a:7.0, cp:1050, ccs:80, rul:1550, por:17,
+    k:[[20,2.4],[400,2.1],[1000,2.0],[1400,2.1]], q:{ac:4,ba:3,al:3,red:5,ox:5,hid:5,ts:3},
+    comp:{'Al₂O₃':85,'SiO₂':10,'Fe₂O₃':1.3,'TiO₂':2.7,'otros':1}, norma:'ASTM C27 (clase 85 %)',
+    nota:'Neutro, muy resistente a CO y H₂. Más pesado y conductor que el sílico-aluminoso.'},
+  silice: {n:'Ladrillo de sílice', c:'#e8dcc0', vc:25, tipo:'trabajo', lad:1, rho:1850, tmax:1650, a:12, cp:1000, ccs:35, rul:1650, por:22,
+    k:[[20,1.0],[400,1.3],[1000,1.7],[1400,1.9]], q:{ac:5,ba:0,al:1,red:4,ox:5,hid:5,ts:1},
+    comp:{'SiO₂':95.5,'CaO':2.5,'Al₂O₃':0.8,'Fe₂O₃':0.7,'otros':0.5}, norma:'ASTM C416',
+    nota:'Ácido. Casi toda su dilatación ocurre bajo 600 °C (inversiones de cristobalita/tridimita): calentar y enfriar muy lento en ese tramo; luego es estable hasta ≈1650 °C.'},
+  magnesita: {n:'Ladrillo de magnesita (95 % MgO)', c:'#8e8a7a', vc:40, tipo:'trabajo', lad:1, rho:2950, tmax:1750, a:13.5, cp:1050, ccs:60, rul:1600, por:16,
+    k:[[20,10],[400,6.5],[1000,3.8],[1400,3.2]], q:{ac:1,ba:5,al:4,red:3,ox:5,hid:1,ts:1},
+    comp:{'MgO':95,'CaO':2,'SiO₂':1.2,'Fe₂O₃':0.8,'otros':1}, norma:'ASTM C455',
+    nota:'Básico. Se hidrata con vapor o humedad (MgO → Mg(OH)₂, hinchamiento) en paradas: almacenar seco. Alta dilatación: prever juntas.'},
+  magcromo: {n:'Ladrillo magnesia-cromo', c:'#6f6a64', vc:40, tipo:'trabajo', lad:1, rho:3050, tmax:1700, a:10, cp:1000, ccs:45, rul:1600, por:17,
+    k:[[20,3.5],[400,3.0],[1000,2.4],[1400,2.3]], q:{ac:4,ba:4,al:4,red:2,ox:5,hid:2,ts:3},
+    comp:{'MgO':60,'Cr₂O₃':20,'Fe₂O₃':10,'Al₂O₃':6,'otros':4}, norma:'ASTM C455',
+    nota:'Resiste escorias fayalíticas (FeO–SiO₂) de la fusión de cobre. El Cr³⁺ puede pasar a Cr⁶⁺ (tóxico) con álcalis/oxidación: gestionar el desmontaje como residuo peligroso.'},
+  mgoc: {n:'Ladrillo magnesia-carbono (10 % C)', c:'#3b3b40', vc:100, tipo:'trabajo', lad:1, rho:2950, tmax:1750, a:12, cp:1000, ccs:40, rul:1700, por:4,
+    k:[[20,14],[400,11],[1000,8],[1400,7]], q:{ac:2,ba:5,al:3,red:5,ox:1,hid:3,ts:5},
+    comp:{'MgO':86,'C':10,'antioxidantes (Al, Si)':2,'otros':2}, norma:'—',
+    nota:'Para cucharas y hornos de arco (escoria básica). En atmósfera oxidante el carbono se quema y el ladrillo pierde resistencia. Muy conductor.'},
+  espinela: {n:'Ladrillo magnesia-espinela', c:'#9b927f', vc:50, tipo:'trabajo', lad:1, rho:2950, tmax:1700, a:12, cp:1050, ccs:60, rul:1650, por:15,
+    k:[[20,4.5],[400,3.6],[1000,2.8],[1400,2.6]], q:{ac:2,ba:5,al:4,red:3,ox:5,hid:2,ts:4},
+    comp:{'MgO':85,'Al₂O₃':11,'CaO':1,'SiO₂':0.6,'otros':2.4}, norma:'—',
+    nota:'Estándar en la zona de clinkerización del horno de cemento (sin cromo). Resiste álcalis y la costra de clínker.'},
+  costra: {n:'Costra de clínker (protectora)', c:'#5b4c3a', vc:50, tipo:'trabajo', lad:0, rho:2200, tmax:1450, a:9, cp:1000, ccs:0, rul:0, por:25,
+    k:[[20,1.2],[1400,1.2]], q:{ac:2,ba:5,al:4,red:3,ox:5,hid:2,ts:1},
+    comp:{'CaO':65,'SiO₂':22,'Al₂O₃':5,'Fe₂O₃':3.5,'otros':4.5}, norma:'—',
+    nota:'Capa de material que se pega sobre el ladrillo en la zona caliente; aísla y protege, pero se desprende con cambios bruscos de llama.'},
+  castdenso: {n:'Concreto refractario denso (60 % Al₂O₃)', c:'#b9a184', vc:30, tipo:'trabajo', lad:0, rho:2400, tmax:1500, a:6.0, cp:1000, ccs:60, rul:1400, por:15,
+    k:[[20,1.6],[400,1.5],[1000,1.55],[1400,1.65]], q:{ac:3,ba:2,al:2,red:4,ox:5,hid:4,ts:3},
+    comp:{'Al₂O₃':60,'SiO₂':32,'CaO':2.5,'Fe₂O₃':1.2,'otros':4.3}, norma:'ASTM C401',
+    nota:'Monolítico (se vacía). Exige secado y primer calentamiento controlado (≈25–50 °C/h hasta 600 °C) para evitar explosión por vapor.'},
+  castaisl: {n:'Concreto refractario aislante (1,1 t/m³)', c:'#cdb99a', vc:40, tipo:'aislante', lad:0, rho:1100, tmax:1100, a:6.0, cp:1000, ccs:4, rul:1050, por:55,
+    k:[[20,0.28],[400,0.30],[1000,0.38]], q:{ac:1,ba:1,al:1,red:3,ox:5,hid:4,ts:3},
+    comp:{'Al₂O₃':40,'SiO₂':38,'CaO':12,'Fe₂O₃':3,'otros':7}, norma:'ASTM C401',
+    nota:'Capa de respaldo o de seguridad; no debe estar en contacto con escoria.'},
+  ifb23: {n:'Ladrillo aislante IFB-23 (1260 °C)', c:'#efe6d2', vc:100, tipo:'aislante', lad:1, rho:600, tmax:1200, a:5.5, cp:1000, ccs:1.2, rul:1100, por:78,
+    k:[[20,0.13],[400,0.17],[1000,0.27],[1260,0.32]], q:{ac:1,ba:0,al:1,red:4,ox:5,hid:5,ts:3},
+    comp:{'SiO₂':45,'Al₂O₃':37,'CaO':14,'Fe₂O₃':0.8,'otros':3.2}, norma:'ASTM C155 grupo 23',
+    nota:'Ligero, bajo en hierro (apto para atmósferas de CO/H₂). Clasificado a 1260 °C; servicio continuo recomendado ≈1200 °C.'},
+  ifb26: {n:'Ladrillo aislante IFB-26 (1430 °C)', c:'#e9dbc0', vc:100, tipo:'aislante', lad:1, rho:800, tmax:1350, a:6.0, cp:1000, ccs:1.8, rul:1250, por:72,
+    k:[[20,0.20],[400,0.25],[1000,0.33],[1400,0.40]], q:{ac:1,ba:0,al:1,red:4,ox:5,hid:5,ts:3},
+    comp:{'Al₂O₃':57,'SiO₂':39,'Fe₂O₃':0.7,'otros':3.3}, norma:'ASTM C155 grupo 26',
+    nota:'Aislante de mayor temperatura; puede ir como cara caliente en hornos limpios.'},
+  fibra: {n:'Fibra cerámica (RCF) 128 kg/m³', c:'#f4f1ea', vc:300, tipo:'aislante', lad:0, rho:128, tmax:1100, a:0, cp:1050, ccs:0, rul:0, por:95,
+    k:[[20,0.04],[200,0.06],[400,0.10],[600,0.15],[800,0.21],[1000,0.28],[1200,0.36]], q:{ac:0,ba:0,al:1,red:4,ox:5,hid:5,ts:5},
+    comp:{'Al₂O₃':46,'SiO₂':54}, norma:'ASTM C892',
+    nota:'Muy baja masa térmica: ideal para hornos intermitentes. Contracción ≈2–3 % sobre 1100 °C (no dilata). RCF clasificada como cancerígena 1B en la UE: usar mascarilla al instalar o preferir fibra AES.'},
+  aes: {n:'Fibra biosoluble AES 128 kg/m³', c:'#f7f3e3', vc:300, tipo:'aislante', lad:0, rho:128, tmax:1050, a:0, cp:1050, ccs:0, rul:0, por:95,
+    k:[[20,0.045],[200,0.065],[400,0.11],[600,0.16],[800,0.22],[1000,0.30]], q:{ac:0,ba:0,al:0,red:4,ox:5,hid:4,ts:5},
+    comp:{'SiO₂':65,'CaO':30,'MgO':5}, norma:'EN 1094-7',
+    nota:'Alternativa de menor riesgo para la salud a la RCF; no resiste álcalis ni humedad prolongada.'},
+  silicato: {n:'Placa de silicato de calcio', c:'#f2efe6', vc:150, tipo:'aislante', lad:0, rho:250, tmax:950, a:6, cp:1000, ccs:0.8, rul:0, por:90,
+    k:[[20,0.055],[200,0.07],[400,0.09],[600,0.11],[800,0.13],[1000,0.15]], q:{ac:0,ba:0,al:0,red:3,ox:5,hid:2,ts:3},
+    comp:{'CaO':42,'SiO₂':45,'H₂O ligada':8,'otros':5}, norma:'ASTM C533',
+    nota:'Respaldo rígido junto a la carcasa. Pierde resistencia con humedad.'},
+  lana: {n:'Panel de lana mineral (roca) 128', c:'#d6c79c', vc:300, tipo:'aislante', lad:0, rho:128, tmax:650, a:0, cp:840, ccs:0, rul:0, por:95,
+    k:[[20,0.036],[100,0.042],[200,0.055],[300,0.07],[400,0.09],[600,0.14],[800,0.2]], q:{ac:0,ba:0,al:0,red:3,ox:5,hid:3,ts:5},
+    comp:{'SiO₂':45,'CaO':20,'Al₂O₃':13,'MgO':10,'FeO':8,'otros':4}, norma:'ASTM C612',
+    nota:'Solo como última capa fría (el aglutinante orgánico se quema sobre ≈250 °C).'},
+  micro: {n:'Panel microporoso', c:'#dcdcd6', vc:150, tipo:'aislante', lad:0, rho:300, tmax:950, a:0, cp:900, ccs:0.6, rul:0, por:90,
+    k:[[20,0.020],[400,0.025],[800,0.032],[1000,0.036]], q:{ac:0,ba:0,al:0,red:3,ox:5,hid:2,ts:4},
+    comp:{'SiO₂ pirogénica':80,'opacificante (SiC/TiO₂)':15,'fibra':5}, norma:'—',
+    nota:'La menor conductividad práctica; frágil y caro. Se usa en capas delgadas de respaldo.'},
+  acero: {n:'Carcasa de acero ASTM A36', c:'#7d8a99', vc:500, tipo:'acero', lad:0, rho:7850, tmax:400, a:13, cp:500, ccs:250, rul:0, por:0,
+    k:[[20,52],[400,42],[800,26]], q:{ac:0,ba:0,al:0,red:5,ox:3,hid:2,ts:5},
+    comp:{'Fe':98.2,'C':0.25,'Mn':1.0,'otros':0.55}, norma:'ASTM A36 (fy = 250 MPa)',
+    nota:'Sobre ≈350–400 °C aparece fluencia lenta (creep) y baja la resistencia (EN 1993-1-2). Bajo el punto de rocío ácido se corroe por condensación de H₂SO₄.'},
+  concreto: {n:'Concreto armado f\'c 21 MPa', c:'#8f9196', vc:500, tipo:'concreto', lad:0, rho:2400, tmax:65, a:10, cp:900, ccs:21, rul:0, por:12,
+    k:[[20,1.6],[200,1.4]], q:{ac:0,ba:0,al:0,red:5,ox:5,hid:5,ts:2},
+    comp:{'agregados':72,'pasta de cemento':18,'agua':6,'acero de refuerzo':4}, norma:'ACI 349 / ACI 307',
+    nota:'Temperatura sostenida recomendada ≤ 65 °C (≤ 93 °C en zonas locales). Encima pierde resistencia y se fisura.'}
+};
+
+var COMB = {
+  gn:     {n:'Gas natural', pci:47100, afr:17.2, co2:2.75, s:0, u:'Nm³/h', rho:0.75},
+  glp:    {n:'GLP', pci:46000, afr:15.6, co2:3.0, s:0, u:'kg/h'},
+  diesel: {n:'Diésel B5', pci:42600, afr:14.5, co2:3.17, s:1, u:'L/h', rho:0.84},
+  carbon: {n:'Carbón bituminoso', pci:27000, afr:9.0, co2:2.6, s:1, u:'kg/h'}
+};
+
+var TIPOS = {
+  ladrillero: {n:'Ladrillero / cerámico', geo:'caja', L:6, B:3, H:2.5, Ti:1050, Ta:20, v:1, eps:0.85,
+    capas:[['fireclay',230],['ifb23',115],['silicato',50],['acero',5]], solera:[['fireclay',115],['ifb23',230]], losa:300, vent:1,
+    carga:36, cargaN:'ladrillos en cocción', qadm:150,
+    quim:{esc:0, cs:1.0, alc:1, atm:'ox', cic:1},
+    comb:{f:'glp', lam:1.3, tpre:20, tg:350, qu:250, nq:6}, chim:{H:12, d:0.6, req:60},
+    desc:'Cámara intermitente para cocer ladrillo, teja o cerámica a 900–1100 °C. Atmósfera oxidante, ciclos de calentamiento y enfriamiento (choque térmico) y sales/álcalis de la arcilla.'},
+  tratamiento: {n:'Tratamiento térmico', geo:'caja', L:3, B:1.8, H:1.5, Ti:950, Ta:20, v:0.5, eps:0.85,
+    capas:[['fibra',150],['silicato',50],['acero',4]], solera:[['castdenso',150],['ifb23',230],['silicato',50]], losa:250, vent:1,
+    carga:5, cargaN:'piezas de acero', qadm:150,
+    quim:{esc:0, cs:1.0, alc:0, atm:'red', cic:1},
+    comb:{f:'gn', lam:1.15, tpre:20, tg:800, qu:120, nq:4}, chim:{H:8, d:0.4, req:40},
+    desc:'Horno de cámara para temple, revenido o normalizado de acero (800–1000 °C) con atmósfera protectora reductora (CO, H₂). Revestimiento de fibra: calienta rápido.'},
+  reverbero: {n:'Reverbero (fusión de cobre)', geo:'caja', L:8, B:3.5, H:2, Ti:1250, Ta:20, v:1, eps:0.85,
+    capas:[['magcromo',345],['ifb26',115],['silicato',65],['acero',10]], solera:[['magcromo',460],['castdenso',150],['ifb23',230]], losa:600, vent:1,
+    carga:90, cargaN:'baño de cobre fundido', qadm:200,
+    quim:{esc:1, cs:0.3, alc:0, atm:'ox', cic:0},
+    comb:{f:'diesel', lam:1.15, tpre:300, tg:1100, qu:1750, nq:2}, chim:{H:30, d:1.2, req:150},
+    desc:'Horno de llama directa sobre un baño metálico (≈1200–1300 °C). Escoria fayalítica ácida rica en FeO y SO₂ en los gases: revestimiento de magnesia-cromo.'},
+  rotatorio: {n:'Rotatorio de cemento', geo:'cil', Ds:4.2, L:60, Ti:1400, Ta:20, v:3, eps:0.9,
+    capas:[['espinela',220],['acero',30]], solera:[], losa:0,
+    carga:70, cargaN:'material en proceso', qadm:250, apoyos:3, Ap:60,
+    quim:{esc:1, cs:3.0, alc:2, atm:'ox', cic:0},
+    comb:{f:'carbon', lam:1.1, tpre:900, tg:350, qu:60000, nq:1}, chim:{H:90, d:4.5, req:150},
+    desc:'Cilindro de acero inclinado que gira (≈3 rpm). En la zona de clinkerización el material llega a ≈1450 °C; ambiente básico (CaO) con álcalis y azufre recirculantes. Aquí se modela esa zona.'}
+};
+
+function kAt(m, T) {
+  var p = MAT[m].k;
+  if (T <= p[0][0]) return p[0][1];
+  for (var i = 1; i < p.length; i++) if (T <= p[i][0]) { var f = (T - p[i-1][0]) / (p[i][0] - p[i-1][0]); return p[i-1][1] + f * (p[i][1] - p[i-1][1]); }
+  return p[p.length-1][1];
+}
+function kMed(m, T1, T2) { var s = 0; for (var i = 0; i <= 8; i++) s += kAt(m, T1 + (T2 - T1) * i / 8) * ((i === 0 || i === 8) ? 0.5 : 1); return s / 8; }
+
+/* coeficiente exterior (radiación + convección natural/forzada) */
+function hExt(Ts, Ta, eps, v, geo, D) {
+  var TsK = Ts + 273.15, TaK = Ta + 273.15, dT = Math.max(Ts - Ta, 0.1);
+  var hr = eps * SIG * (TsK*TsK + TaK*TaK) * (TsK + TaK);
+  var hn = (geo === 'cil' ? 1.24 : 1.31) * Math.pow(dT, 1/3);
+  var hf = 0;
+  if (v > 0) {
+    if (geo === 'cil') { var Re = v * D / 2.6e-5; hf = 0.027 * Math.pow(Re, 0.805) * Math.pow(0.7, 1/3) * 0.032 / D; }
+    else hf = 3.8 * v;
+  }
+  var hc = Math.pow(hn*hn*hn + hf*hf*hf, 1/3);
+  return {h: hr + hc, hr: hr, hc: hc};
+}
+
+/* Conducción 1D estacionaria por capas. plana: por m²; cil: por m de longitud (r0 = radio interior) */
+function conduccion(capas, Ti, Ta, opt) {
+  var n = capas.length, T = [], i, it, geo = opt.geo, r = [opt.r0 || 0];
+  for (i = 0; i < n; i++) r.push(r[i] + capas[i].e / 1000);
+  for (i = 0; i <= n; i++) T.push(Ti - (Ti - Ta) * 0.9 * i / n);
+  var Q = 0, he = null, Rs, k = [];
+  for (it = 0; it < 80; it++) {
+    Rs = []; var Rt = 0;
+    for (i = 0; i < n; i++) {
+      k[i] = kMed(capas[i].m, T[i], T[i+1]);
+      var R = geo === 'cil' ? Math.log(r[i+1] / r[i]) / (2 * Math.PI * k[i]) : capas[i].e / 1000 / k[i];
+      Rs.push(R); Rt += R;
+    }
+    var Rout;
+    if (opt.vent) { he = ventilada(T[n], Ta, opt.Rg); Rout = 1 / he.h; }
+    else if (opt.Rsuelo != null) { Rout = opt.Rsuelo; he = null; }
+    else { he = hExt(T[n], Ta, opt.eps, opt.v, geo, 2 * r[n]); Rout = geo === 'cil' ? 1 / (2 * Math.PI * r[n] * he.h) : 1 / he.h; }
+    Rt += Rout; Q = (Ti - Ta) / Rt;
+    var Tn = [Ti];
+    for (i = 0; i < n; i++) Tn.push(Tn[i] - Q * Rs[i]);
+    for (i = 1; i <= n; i++) T[i] = it < 3 ? Tn[i] : 0.5 * T[i] + 0.5 * Tn[i];
+  }
+  var qs = geo === 'cil' ? Q / (2 * Math.PI * r[n]) : Q;  // W/m² en la superficie exterior
+  return {T: T, r: r, k: k, Q: Q, q: qs, h: he};
+}
+
+/* solera ventilada: canales de aire (h = 10 W/m²K, aire a Ta+20) entre el refractario (Tu) y la losa (Tc) */
+function ventilada(Tu, Ta, Rg) {
+  var Tair = Ta + 20, hc = 10, Tc = Ta + 30, hr = 5;
+  for (var i = 0; i < 8; i++) {
+    var a = Tu + 273.15, b = Tc + 273.15; hr = 0.8 * SIG * (a*a + b*b) * (a + b);
+    Tc = (hr * Tu + hc * Tair + Ta / Rg) / (hr + hc + 1 / Rg);
+  }
+  var q = hc * (Tu - Tair) + hr * (Tu - Tc);
+  return {h: Math.max(q / Math.max(Tu - Ta, 0.1), 0.5), Tc: Tc, Tair: Tair};
+}
+function lim(x, a, b) { return Math.max(a, Math.min(b, x)); }
+function ky(T) { var p = [[400,1],[500,0.78],[600,0.47],[700,0.23],[800,0.11],[900,0.06]]; if (T <= 400) return 1; for (var i = 1; i < p.length; i++) if (T <= p[i][0]) return p[i-1][1] + (T - p[i-1][0]) / 100 * (p[i][1] - p[i-1][1]); return 0.04; }
+function kE(T) { var p = [[100,1],[200,0.9],[300,0.8],[400,0.7],[500,0.6],[600,0.31],[700,0.13],[800,0.09]]; if (T <= 100) return 1; for (var i = 1; i < p.length; i++) if (T <= p[i][0]) return p[i-1][1] + (T - p[i-1][0]) / 100 * (p[i][1] - p[i-1][1]); return 0.07; }
+
+/* resistencia química de la cara caliente */
+function quimica(m, c) {
+  var q = MAT[m].q, f = [];
+  if (c.esc) {
+    var w = lim((c.cs - 0.8) / 1.0, 0, 1), s = q.ac * (1 - w) + q.ba * w;
+    f.push({k:'esc', n:'Escoria ' + (c.cs < 0.8 ? 'ácida' : c.cs > 1.8 ? 'básica' : 'intermedia') + ' (C/S = ' + c.cs.toFixed(1).replace('.', ',') + ')', s:s});
+  }
+  if (c.alc > 0) f.push({k:'al', n:'Álcalis (K₂O, Na₂O) ' + (c.alc === 2 ? 'altos' : 'medios'), s:Math.min(5, q.al + (c.alc === 1 ? 1 : 0))});
+  if (c.atm === 'red') f.push({k:'red', n:'Atmósfera reductora (CO, H₂)', s:q.red});
+  else f.push({k:'ox', n:'Atmósfera oxidante', s:q.ox});
+  if (c.cic) f.push({k:'ts', n:'Choque térmico (ciclos)', s:q.ts});
+  f.push({k:'hid', n:'Humedad / vapor en paradas', s:q.hid, menor:1});
+  var min = 5, crit = null;
+  f.forEach(function (x) { var s = x.menor ? Math.min(5, x.s + 2) : x.s; if (s < min) { min = s; crit = x; } });
+  return {f: f, s: min, crit: crit, et: min >= 4 ? 'Bueno' : min >= 3 ? 'Aceptable' : min >= 2 ? 'Desgaste acelerado' : 'No apto'};
+}
+
+/* ===== cálculo completo ===== */
+function calcular(s) {
+  var t = TIPOS[s.tipo], R = {alertas: []}, i;
+  var capas = s.capas.map(function (c) { return {m: c[0], e: c[1]}; });
+  var nL = capas.length, tot = 0; capas.forEach(function (c) { tot += c.e / 1000; });
+  R.tot = tot;
+  var opt = {geo: t.geo, eps: s.eps, v: s.v};
+  if (t.geo === 'cil') {
+    var lin = 0; capas.forEach(function (c) { if (c.m !== 'acero') lin += c.e / 1000; });
+    opt.r0 = s.Ds / 2 - lin; R.Di = 2 * opt.r0;
+    if (opt.r0 < 0.3) { opt.r0 = 0.3; R.alertas.push(['bad', 'El revestimiento es demasiado grueso para el diámetro de la carcasa.']); }
+  }
+  var w = conduccion(capas, s.Ti, s.Ta, opt); R.w = w;
+  R.Ts = w.T[nL]; R.q = w.q;
+  // ---- pérdidas y geometría
+  var a = [0]; for (i = 0; i < nL; i++) a.push(a[i] + capas[i].e / 1000);
+  R.capas = capas.map(function (c, j) {
+    var M = MAT[c.m], Th = w.T[j], Tc = w.T[j+1], Tm = (Th + Tc) / 2, vol, Lc;
+    if (t.geo === 'cil') { vol = Math.PI * (w.r[j+1]*w.r[j+1] - w.r[j]*w.r[j]) * s.L; }
+    else { var V = function (x) { return (s.L + 2*x) * (s.B + 2*x) * (s.H + x); }; vol = V(a[j+1]) - V(a[j]); }
+    var eps_t = M.a * 1e-6 * (Tm - 20), dil;
+    if (t.geo === 'cil') dil = {circ: eps_t * Math.PI * (w.r[j] + w.r[j+1]) * 1000, rad: eps_t * w.r[j+1] * 1000, ax: eps_t * s.L * 1000};
+    else dil = {L: eps_t * (s.L + 2*(a[j] + a[j+1]) / 2) * 1000};
+    dil.mm_m = eps_t * 1000;
+    return {m: c.m, e: c.e, Th: Th, Tc: Tc, Tm: Tm, uso: Th / M.tmax, k: w.k[j], vol: vol, masa: vol * M.rho, kgm2: M.rho * c.e / 1000, dil: dil,
+      calor: vol * M.rho * M.cp * (Tm - s.Ta) / 1e6};
+  });
+  R.capas.forEach(function (c) {
+    var M = MAT[c.m];
+    if (c.m === 'acero') return;
+    if (c.uso > 1) R.alertas.push(['bad', M.n + ': su cara caliente llega a ' + fmt(c.Th, 0) + ' °C y su límite típico es ' + M.tmax + ' °C.']);
+    else if (c.uso > 0.92) R.alertas.push(['warn', M.n + ' trabaja al ' + fmt(c.uso * 100, 0) + ' % de su temperatura límite.']);
+  });
+  if (t.geo === 'cil') {
+    R.Qpar = w.Q * s.L / 1000; R.Qsol = 0; R.Aext = 2 * Math.PI * w.r[nL] * s.L;
+  } else {
+    var Am = 2 * (s.L + tot) * (s.H + tot / 2) + 2 * (s.B + tot) * (s.H + tot / 2) + (s.L + tot) * (s.B + tot);
+    R.Am = Am; R.Qpar = w.q * Am / 1000;
+    // solera
+    var req = Math.sqrt((s.L + 2*tot) * (s.B + 2*tot) / Math.PI), Rsoil = Math.PI * req / (4 * 1.2);  // suelo semi-infinito, k = 1,2 W/m·K
+    var Rg = s.losa / 1000 / 1.6 + Rsoil;
+    var sol = s.solera.map(function (c) { return {m: c[0], e: c[1]}; }), ws;
+    if (s.vent) {
+      ws = conduccion(sol, s.Ti, s.Ta, {geo: 'plana', vent: 1, Rg: Rg});
+      var vv = ventilada(ws.T[sol.length], s.Ta, Rg);
+      R.Tcanal = ws.T[sol.length]; R.Tlosa = vv.Tc;
+      sol.push({m: 'concreto', e: s.losa}); ws.T.push(s.Ta + (vv.Tc - s.Ta) * Rsoil / Rg); ws.k.push(1.6);
+    } else {
+      sol.push({m: 'concreto', e: s.losa});
+      ws = conduccion(sol, s.Ti, s.Ta, {geo: 'plana', Rsuelo: Rsoil});
+      R.Tlosa = ws.T[sol.length - 1];
+    }
+    R.ws = ws; R.sol = sol; R.Rsoil = Rsoil;
+    var Afl = (s.L + tot) * (s.B + tot); R.Qsol = ws.Q * Afl / 1000;
+    R.solC = sol.map(function (c, j) { var M = MAT[c.m], Th = c.m === 'concreto' ? R.Tlosa : ws.T[j]; return {m: c.m, e: c.e, Th: Th, Tc: ws.T[j+1], uso: Th / M.tmax, k: ws.k[j]}; });
+    R.solC.forEach(function (c) {
+      var M = MAT[c.m];
+      if (c.m === 'concreto') { if (c.Th > 93) R.alertas.push(['bad', 'La losa de concreto llega a ' + fmt(c.Th, 0) + ' °C (máx. local ≈93 °C): engrosar el aislamiento de la solera o ventilarla.']); else if (c.Th > 65) R.alertas.push(['warn', 'La losa de concreto llega a ' + fmt(c.Th, 0) + ' °C (recomendado ≤ 65 °C sostenido).']); }
+      else if (c.uso > 1) R.alertas.push(['bad', 'Solera: ' + M.n + ' supera su límite (' + fmt(c.Th, 0) + ' °C > ' + M.tmax + ' °C).']);
+    });
+  }
+  R.Qtot = R.Qpar + R.Qsol;
+  // ---- acero
+  var ac = R.capas[nL - 1];
+  if (ac && ac.m === 'acero') {
+    R.TsAc = ac.Tm; R.ky = ky(ac.Tm); R.kE = kE(ac.Tm); R.fy = 250 * R.ky;
+    if (ac.Tm > 400) R.alertas.push(['bad', 'Carcasa a ' + fmt(ac.Tm, 0) + ' °C: fluencia lenta y fy = ' + fmt(R.fy, 0) + ' MPa. Bajar la temperatura con más aislamiento.']);
+    else if (ac.Tm > 300) R.alertas.push(['warn', 'Carcasa a ' + fmt(ac.Tm, 0) + ' °C: vigilar ovalidad y fluencia (límite práctico 350–400 °C).']);
+  } else R.alertas.push(['warn', 'Falta la carcasa de acero como capa exterior.']);
+  if (R.Ts > 60) R.alertas.push(['warn', 'Superficie exterior a ' + fmt(R.Ts, 0) + ' °C: riesgo de quemadura por contacto (> 60 °C). Proteger o señalizar.']);
+  // ---- química
+  R.quim = quimica(capas[0].m, s.quim);
+  if (R.quim.s < 2) R.alertas.push(['bad', 'Cara caliente (' + MAT[capas[0].m].n + '): ataque químico severo por ' + R.quim.crit.n.toLowerCase() + '.']);
+  else if (R.quim.s < 3) R.alertas.push(['warn', 'Cara caliente: desgaste químico acelerado por ' + R.quim.crit.n.toLowerCase() + '.']);
+  if (MAT[capas[0].m].tipo !== 'trabajo' && s.quim.esc) R.alertas.push(['bad', 'Un aislante no debe estar en contacto con escoria: poner un revestimiento de trabajo denso.']);
+  // ---- pesos y cargas
+  var Wlin = 0, Wac = 0, cal = 0;
+  R.capas.forEach(function (c) { if (c.m === 'acero') Wac += c.masa; else Wlin += c.masa; cal += c.calor; });
+  if (t.geo === 'cil') {
+    Wac *= 1.15; // llantas, coronas, refuerzos
+    R.Wlin = Wlin / 1000; R.Wac = Wac / 1000; R.Wsol = 0; R.Wlosa = 0;
+    R.W = R.Wlin + R.Wac + s.carga;
+    R.Rap = R.W * G / s.apoyos;  // kN por apoyo
+    R.qs = 1.4 * R.Rap / s.Ap;   // kPa (incluye peso aprox. del pilar)
+    R.cal = cal; R.Asup = s.Ap;
+  } else {
+    Wac *= 1.25; // bastidor estructural
+    var Afp = (s.L + 2*tot) * (s.B + 2*tot), Wsol = 0;
+    s.solera.forEach(function (c) { Wsol += MAT[c[0]].rho * c[1] / 1000 * Afp; });
+    var Alosa = (s.L + 2*tot + 1) * (s.B + 2*tot + 1), Wlosa = Alosa * s.losa / 1000 * 2400;
+    R.Wlin = Wlin / 1000; R.Wac = Wac / 1000; R.Wsol = Wsol / 1000; R.Wlosa = Wlosa / 1000;
+    R.W = R.Wlin + R.Wac + R.Wsol + R.Wlosa + s.carga;
+    R.qs = R.W * G / Alosa; R.Asup = Alosa;
+    if (R.solC) R.solC.forEach(function (c, j) { var M = MAT[c.m]; cal += M.rho * c.e / 1000 * Afp * M.cp * ((c.Th + c.Tc) / 2 - s.Ta) / 1e6; });
+    R.cal = cal;
+    // esfuerzo en la base del muro de trabajo
+    var c0 = capas[0], M0 = MAT[c0.m], techo = 0;
+    R.capas.forEach(function (c) { techo += MAT[c.m].rho * c.e / 1000; });
+    R.sigBase = (M0.rho * G * (s.H + tot) + techo * G * (s.B / 2) / (c0.e / 1000)) / 1e6; // MPa
+  }
+  if (R.qs > s.qadm) R.alertas.push(['bad', 'Presión sobre el suelo ' + fmt(R.qs, 0) + ' kPa > admisible ' + s.qadm + ' kPa: ampliar la cimentación.']);
+  // ---- combustión
+  var F = COMB[s.comb.f], la = s.comb.lam * F.afr, cpg = 1.2, cpa = 1.05;
+  var aporte = F.pci + la * cpa * (s.comb.tpre - s.Ta);
+  R.eta = lim(1 - (1 + la) * cpg * (s.comb.tg - s.Ta) / aporte, 0.02, 0.99);
+  R.Pq = (s.comb.qu + R.Qtot) / R.eta;            // kW
+  R.mf = R.Pq / F.pci;                               // kg/s
+  R.Tad = s.Ta + aporte / ((1 + la) * 1.25);
+  if (R.Tad > 1800) R.Tad = 1800 + (R.Tad - 1800) * 0.5;  // corrección aproximada por disociación
+  R.fuel = F.u === 'Nm³/h' ? R.mf * 3600 / F.rho : F.u === 'L/h' ? R.mf * 3600 / F.rho : R.mf * 3600;
+  R.co2 = R.mf * 3600 * F.co2;
+  R.mg = R.mf * (1 + la);                            // kg/s de gases
+  if (R.Tad < s.Ti + 200) R.alertas.push(['bad', 'Temperatura de llama (' + fmt(R.Tad, 0) + ' °C) muy cercana a la del horno: precalentar el aire o bajar el exceso de aire.']);
+  if (s.comb.tg > s.Ti) R.alertas.push(['warn', 'Los gases salen más calientes que el horno: revisar la temperatura de salida.']);
+  R.tcalE = R.cal * 1000 / Math.max(1, R.Pq * R.eta - 0.5 * R.Qtot) / 3600;  // horas, por energía
+  var vmin = 1e9, vm = null; capas.forEach(function (c) { if (MAT[c.m].vc < vmin) { vmin = MAT[c.m].vc; vm = c.m; } });
+  R.vcal = vmin; R.vcalM = vm; R.tcalV = (s.Ti - s.Ta) / vmin;
+  R.tcal = Math.max(R.tcalE, R.tcalV); R.tcalPor = R.tcalE > R.tcalV ? 'energía' : 'velocidad';
+  // ---- chimenea
+  var rhoA = 1.293 * 273.15 / (s.Ta + 273.15), rhoG = 1.30 * 273.15 / (s.comb.tg + 273.15);
+  var A = Math.PI * s.chim.d * s.chim.d / 4, Vg = R.mg / rhoG, vel = Vg / A, f = 0.02;
+  R.rhoA = rhoA; R.rhoG = rhoG; R.Vg = Vg; R.vel = vel;
+  R.tiro = G * s.chim.H * (rhoA - rhoG);
+  R.fric = f * s.chim.H / s.chim.d * rhoG * vel * vel / 2;
+  R.sal = rhoG * vel * vel / 2;
+  R.neto = R.tiro - R.fric - R.sal;
+  var den = G * (rhoA - rhoG) - f / s.chim.d * rhoG * vel * vel / 2;
+  R.Hreq = den > 0 ? (s.chim.req + R.sal) / den : Infinity;
+  if (R.neto < s.chim.req) R.alertas.push(['warn', 'Tiro natural insuficiente (' + fmt(R.neto, 0) + ' Pa < ' + s.chim.req + ' Pa): elevar la chimenea a ≈' + (isFinite(R.Hreq) ? fmt(R.Hreq, 0) + ' m' : '—') + ' o usar ventilador de tiro inducido.']);
+  if (vel > 15) R.alertas.push(['warn', 'Velocidad en la chimenea ' + fmt(vel, 1) + ' m/s (alta): aumentar el diámetro.']);
+  if (F.s && s.comb.tg < 160) R.alertas.push(['warn', 'Con ' + F.n.toLowerCase() + ' los gases bajo ≈150 °C condensan ácido sulfúrico: corrosión de la chimenea.']);
+  return R;
+}
+
+function fmt(x, d) {
+  if (!isFinite(x)) return '—';
+  var s = x.toFixed(d).replace('.', ','), p = s.split(','), e = p[0], neg = e[0] === '-';
+  if (neg) e = e.slice(1);
+  if (e.length > 4) e = e.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return (neg ? '−' : '') + e + (p[1] ? ',' + p[1] : '');
+}
+
+if (typeof module !== 'undefined') module.exports = {MAT: MAT, TIPOS: TIPOS, COMB: COMB, calcular: calcular, kAt: kAt, conduccion: conduccion, quimica: quimica};
+
+</script>
+<script>
+/* ===== Hornos industriales: interfaz y dibujo ===== */
+var B = document.body;
+if (B.classList.contains('auto')) B.classList.add(innerWidth >= 1000 ? 'pc' : 'cel');
+var PC = B.classList.contains('pc');
+if (PC) { document.title = 'Hornos industriales (computadora)'; $('titulo').textContent = 'Hornos industriales · versión computadora'; }
+function $(id) { return document.getElementById(id); }
+function el(t, c, h) { var e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; }
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+var S, R, U = {vista: 'despiece', sel: 'c0', ex: 0.55, exA: 0.55, temp: false, et: true, pausa: false, perfil: 'muro', t: 0};
+
+function cargarTipo(k) {
+  var t = TIPOS[k];
+  S = {tipo: k, capas: clone(t.capas), solera: clone(t.solera), losa: t.losa, vent: t.vent || 0,
+    L: t.L, B: t.B || 0, H: t.H || 0, Ds: t.Ds || 0, Ti: t.Ti, Ta: t.Ta, v: t.v, eps: t.eps,
+    carga: t.carga, qadm: t.qadm, apoyos: t.apoyos || 3, Ap: t.Ap || 60,
+    quim: clone(t.quim), comb: clone(t.comb), chim: clone(t.chim)};
+  U.sel = 'c0'; U.perfil = 'muro';
+  construirUI(); recalcular();
+}
+
+/* ---------- UI ---------- */
+function mm(x) { return fmt(x, 0) + ' mm'; }
+function slider(par, id, lab, min, max, step, get, set, fmtv) {
+  var r = el('div', 'row'); r.innerHTML = '<label>' + lab + '</label><input type="range" id="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '"><output></output>';
+  var i = r.querySelector('input'), o = r.querySelector('output');
+  i.value = get(); o.textContent = fmtv(get());
+  i.addEventListener('input', function () { set(+i.value); o.textContent = fmtv(+i.value); recalcular(); });
+  par.appendChild(r); return r;
+}
+function matSelect(val, filtro) {
+  var s = el('select'), g = {trabajo: 'Revestimiento de trabajo', aislante: 'Aislantes', acero: 'Carcasa', concreto: 'Concreto'};
+  Object.keys(g).forEach(function (gk) {
+    if (filtro && filtro.indexOf(gk) < 0) return;
+    var og = el('optgroup'); og.label = g[gk];
+    Object.keys(MAT).forEach(function (k) { if (MAT[k].tipo === gk) { var o = el('option'); o.value = k; o.textContent = MAT[k].n; og.appendChild(o); } });
+    s.appendChild(og);
+  });
+  s.value = val; return s;
+}
+function editorCapas(cont, arr, esSolera) {
+  cont.innerHTML = '';
+  arr.forEach(function (c, i) {
+    var M = MAT[c[0]], d = el('div', 'capa');
+    var sw = el('div', 'sw'); sw.style.background = M.c;
+    var sel = matSelect(c[0], esSolera ? ['trabajo', 'aislante'] : (c[0] === 'acero' ? ['acero'] : ['trabajo', 'aislante']));
+    var x = el('button', 'x', '✕'); x.title = 'Quitar capa'; x.disabled = (!esSolera && c[0] === 'acero') || arr.length <= 1;
+    var e = el('div', 'e'), rg = el('input'), o = el('output');
+    rg.type = 'range';
+    var ac = c[0] === 'acero'; rg.min = ac ? 3 : 10; rg.max = ac ? 50 : 600; rg.step = ac ? 1 : 5; rg.value = c[1]; o.textContent = mm(c[1]);
+    e.appendChild(rg); e.appendChild(o);
+    d.appendChild(sw); d.appendChild(sel); d.appendChild(x); d.appendChild(e);
+    sel.addEventListener('change', function () { c[0] = sel.value; sw.style.background = MAT[sel.value].c; recalcular(); });
+    rg.addEventListener('input', function () { c[1] = +rg.value; o.textContent = mm(c[1]); recalcular(); });
+    x.addEventListener('click', function () { arr.splice(i, 1); if (!esSolera && U.sel === 'c' + i) U.sel = 'c0'; editorCapas(cont, arr, esSolera); recalcular(); });
+    d.addEventListener('focusin', function () { if (!esSolera) { U.sel = 'c' + i; refrescarChips(); } });
+    cont.appendChild(d);
+  });
+}
+function construirUI() {
+  var t = TIPOS[S.tipo];
+  [].forEach.call($('tipos').children, function (b) { b.classList.toggle('on', b.dataset.k === S.tipo); });
+  $('tipoDesc').textContent = t.desc;
+  var d = $('dims'); d.innerHTML = '';
+  if (t.geo === 'caja') {
+    slider(d, 'dL', 'Largo interior', 1, 20, 0.1, function () { return S.L; }, function (v) { S.L = v; }, function (v) { return fmt(v, 1) + ' m'; });
+    slider(d, 'dB', 'Ancho interior', 0.5, 8, 0.1, function () { return S.B; }, function (v) { S.B = v; }, function (v) { return fmt(v, 1) + ' m'; });
+    slider(d, 'dH', 'Alto interior', 0.5, 6, 0.1, function () { return S.H; }, function (v) { S.H = v; }, function (v) { return fmt(v, 1) + ' m'; });
+  } else {
+    slider(d, 'dD', 'Ø carcasa (int.)', 1.5, 7, 0.05, function () { return S.Ds; }, function (v) { S.Ds = v; }, function (v) { return fmt(v, 2) + ' m'; });
+    slider(d, 'dL', 'Longitud', 10, 120, 1, function () { return S.L; }, function (v) { S.L = v; }, function (v) { return fmt(v, 0) + ' m'; });
+    slider(d, 'dAp', 'N.º de apoyos', 2, 7, 1, function () { return S.apoyos; }, function (v) { S.apoyos = v; }, function (v) { return fmt(v, 0); });
+    slider(d, 'dZa', 'Área zapata/apoyo', 10, 150, 1, function () { return S.Ap; }, function (v) { S.Ap = v; }, function (v) { return fmt(v, 0) + ' m²'; });
+  }
+  slider(d, 'dTi', 'T. interior', 200, 1750, 5, function () { return S.Ti; }, function (v) { S.Ti = v; }, function (v) { return fmt(v, 0) + ' °C'; });
+  slider(d, 'dTa', 'T. ambiente', -10, 45, 1, function () { return S.Ta; }, function (v) { S.Ta = v; }, function (v) { return fmt(v, 0) + ' °C'; });
+  slider(d, 'dv', 'Viento', 0, 10, 0.1, function () { return S.v; }, function (v) { S.v = v; }, function (v) { return fmt(v, 1) + ' m/s'; });
+  slider(d, 'deps', 'Emisividad ε', 0.3, 0.95, 0.01, function () { return S.eps; }, function (v) { S.eps = v; }, function (v) { return fmt(v, 2); });
+  editorCapas($('capasEd'), S.capas, false);
+  $('solEdW').hidden = t.geo !== 'caja';
+  if (t.geo === 'caja') { editorCapas($('solEd'), S.solera, true); }
+  setR('losa', S.losa, mm); setR('carga', S.carga, function (v) { return fmt(v, 0) + ' t'; }); setR('qadm', S.qadm, function (v) { return fmt(v, 0) + ' kPa'; });
+  $('lcarga').textContent = 'Carga (' + t.cargaN + ')';
+  setR('cs', S.quim.cs, function (v) { return fmt(v, 1); });
+  $('alc').value = S.quim.alc; $('fuel').value = S.comb.f;
+  setR('lam', S.comb.lam, function (v) { return fmt(v, 2); });
+  setR('tpre', S.comb.tpre, function (v) { return fmt(v, 0) + ' °C'; });
+  setR('tg', S.comb.tg, function (v) { return fmt(v, 0) + ' °C'; });
+  setR('qu', Math.log10(S.comb.qu / 10) / 4, function () { return fmtP(S.comb.qu); });
+  setR('nq', S.comb.nq, function (v) { return fmt(v, 0); });
+  setR('chH', S.chim.H, function (v) { return fmt(v, 0) + ' m'; });
+  setR('chD', S.chim.d, function (v) { return fmt(v, 2) + ' m'; });
+  setR('chR', S.chim.req, function (v) { return fmt(v, 0) + ' Pa'; });
+  refrescarPills();
+}
+function fmtP(kw) { return kw >= 10000 ? fmt(kw / 1000, 1) + ' MW' : fmt(kw, 0) + ' kW'; }
+var FMT = {};
+function setR(id, v, f) { $(id).value = v; FMT[id] = f; $('o' + id).textContent = f(+v); }
+function bindR(id, set) { $(id).addEventListener('input', function () { set(+this.value); $('o' + id).textContent = FMT[id](+this.value); recalcular(); }); }
+bindR('losa', function (v) { S.losa = v; });
+bindR('carga', function (v) { S.carga = v; });
+bindR('qadm', function (v) { S.qadm = v; });
+bindR('cs', function (v) { S.quim.cs = v; });
+bindR('lam', function (v) { S.comb.lam = v; });
+bindR('tpre', function (v) { S.comb.tpre = v; });
+bindR('tg', function (v) { S.comb.tg = v; });
+bindR('qu', function (v) { S.comb.qu = 10 * Math.pow(10, 4 * v); });
+bindR('nq', function (v) { S.comb.nq = v; });
+bindR('chH', function (v) { S.chim.H = v; });
+bindR('chD', function (v) { S.chim.d = v; });
+bindR('chR', function (v) { S.chim.req = v; });
+$('ex').addEventListener('input', function () { U.ex = +this.value; $('oex').textContent = Math.round(U.ex * 100) + ' %'; });
+$('oex').textContent = '55 %';
+$('alc').addEventListener('change', function () { S.quim.alc = +this.value; recalcular(); });
+Object.keys(COMB).forEach(function (k) { var o = el('option'); o.value = k; o.textContent = COMB[k].n; $('fuel').appendChild(o); });
+$('fuel').addEventListener('change', function () { S.comb.f = this.value; recalcular(); });
+Object.keys(TIPOS).forEach(function (k) { var b = el('button', '', TIPOS[k].n); b.dataset.k = k; b.onclick = function () { cargarTipo(k); }; $('tipos').appendChild(b); });
+function pillGroup(id, get, set) {
+  [].forEach.call($(id).children, function (b) { b.onclick = function () { set(b.dataset.x); refrescarPills(); recalcular(); }; });
+}
+pillGroup('ventP', null, function (x) { S.vent = +x; });
+pillGroup('escP', null, function (x) { S.quim.esc = +x; });
+pillGroup('atmP', null, function (x) { S.quim.atm = x; });
+pillGroup('cicP', null, function (x) { S.quim.cic = +x; });
+function refrescarPills() {
+  var m = {ventP: String(S.vent), escP: String(S.quim.esc), atmP: S.quim.atm, cicP: String(S.quim.cic)};
+  Object.keys(m).forEach(function (id) { [].forEach.call($(id).children, function (b) { b.classList.toggle('on', b.dataset.x === m[id]); }); });
+  $('rowCS').style.opacity = S.quim.esc ? 1 : 0.4;
+  [].forEach.call($('vtog').children, function (b) {
+    var k = b.dataset.t; b.classList.toggle('on', !!U[k]);
+    if (k === 'pausa') b.textContent = U.pausa ? '▶ Seguir' : '⏸ Pausa';
+  });
+}
+[].forEach.call($('vtog').children, function (b) { b.onclick = function () { U[b.dataset.t] = !U[b.dataset.t]; refrescarPills(); sucio = true; }; });
+$('addCapa').onclick = function () {
+  var n = S.capas.length, iAc = S.capas[n - 1][0] === 'acero' ? n - 1 : n;
+  if (S.capas.length >= 7) return;
+  S.capas.splice(iAc, 0, ['silicato', 50]); editorCapas($('capasEd'), S.capas, false); recalcular();
+};
+$('rstCapas').onclick = function () { var t = TIPOS[S.tipo]; S.capas = clone(t.capas); S.solera = clone(t.solera); S.losa = t.losa; construirUI(); recalcular(); };
+$('addSol').onclick = function () { if (S.solera.length >= 5) return; S.solera.push(['ifb23', 115]); editorCapas($('solEd'), S.solera, true); recalcular(); };
+[].forEach.call($('tabs').children, function (b) { b.onclick = function () { setVista(b.dataset.v); }; });
+function setVista(v) { U.vista = v; [].forEach.call($('tabs').children, function (b) { b.classList.toggle('on', b.dataset.v === v); }); barraCanvas(); info(); sucio = true; }
+
+function barraCanvas() {
+  var b = $('cvbar'); b.innerHTML = '';
+  function btn(txt, on, f) { var x = el('button', on ? 'on' : '', txt); x.onclick = f; b.appendChild(x); }
+  if (U.vista === 'despiece') {
+    btn(U.ex > 0.05 ? '⊟ Armar' : '⊞ Despiezar', false, function () { U.ex = U.ex > 0.05 ? 0 : 0.7; $('ex').value = U.ex; $('oex').textContent = Math.round(U.ex * 100) + ' %'; barraCanvas(); });
+    btn('🌡', U.temp, function () { U.temp = !U.temp; refrescarPills(); barraCanvas(); sucio = true; });
+  } else if (U.vista === 'perfil' && TIPOS[S.tipo].geo === 'caja') {
+    btn('Muro y techo', U.perfil === 'muro', function () { U.perfil = 'muro'; barraCanvas(); });
+    btn('Solera', U.perfil === 'solera', function () { U.perfil = 'solera'; barraCanvas(); });
+  }
+}
+
+/* ---------- componentes ---------- */
+function componentes() {
+  var l = S.capas.map(function (c, i) { return {k: 'c' + i, n: (c[0] === 'acero' ? 'Carcasa' : (i + 1) + ' · ' + nombreCorto(c[0])), c: MAT[c[0]].c}; });
+  if (TIPOS[S.tipo].geo === 'caja') l.push({k: 'sol', n: 'Solera y cimentación', c: '#8f9196'});
+  else l.push({k: 'sol', n: 'Apoyos y cimentación', c: '#8f9196'});
+  l.push({k: 'quem', n: 'Quemadores', c: '#ff9a3c'});
+  l.push({k: 'chim', n: 'Chimenea', c: '#9aa6b8'});
+  l.push({k: 'carga', n: 'Carga', c: '#f0c060'});
+  return l;
+}
+function nombreCorto(m) { var s = MAT[m].n.replace(/^Ladrillo (de )?/, '').replace(/\s*\(.*\)/, '').replace(/ \d+ kg\/m³/, ''); return s[0].toUpperCase() + s.slice(1); }
+function refrescarChips() {
+  var ch = $('chips'); ch.innerHTML = '';
+  var ks = componentes();
+  if (!ks.some(function (x) { return x.k === U.sel; })) U.sel = 'c0';
+  ks.forEach(function (x) {
+    var b = el('button', U.sel === x.k ? 'on' : '', '<i style="background:' + x.c + '"></i>' + x.n);
+    b.onclick = function () { U.sel = x.k; refrescarChips(); sucio = true; };
+    ch.appendChild(b);
+  });
+  detalle(); sucio = true;
+}
+var QN = {ac: 'Escoria ácida', ba: 'Escoria básica', al: 'Álcalis', red: 'Atm. reductora / CO', ox: 'Atm. oxidante', hid: 'Humedad en paradas', ts: 'Choque térmico'};
+var CCOL = ['#e3b26b', '#d06a4e', '#7fb0e0', '#9a86d6', '#6cc9a5', '#c9c37a', '#999'];
+function colBar(p, c) { return '<div class="bar"><b style="width:' + Math.min(100, p) + '%;background:' + c + '"></b></div>'; }
+function cUso(u) { return u > 1 ? 'var(--bad)' : u > 0.92 ? 'var(--warn)' : 'var(--ok)'; }
+function cQ(s) { return s >= 4 ? 'var(--ok)' : s >= 3 ? '#9fd36a' : s >= 2 ? 'var(--warn)' : 'var(--bad)'; }
+function fichaMaterial(m, C, idx) {
+  var M = MAT[m], h = '';
+  h += '<p><b>' + M.n + '</b><span class="tag">' + (M.tipo === 'trabajo' ? 'revestimiento de trabajo' : M.tipo === 'aislante' ? 'aislante' : M.tipo === 'acero' ? 'estructura' : 'cimentación') + '</span><span class="tag">valores típicos</span></p>';
+  h += '<div class="prop">';
+  function p(a, b) { h += '<div><span>' + a + '</span><b>' + b + '</b></div>'; }
+  p('Densidad', fmt(M.rho, 0) + ' kg/m³');
+  p('T. máx. servicio', fmt(M.tmax, 0) + ' °C');
+  p('k a 400 / 1000 °C', fmt(kAt(m, 400), 2) + ' / ' + (M.tmax >= 1000 ? fmt(kAt(m, 1000), 2) : '—') + ' W/m·K');
+  p('Dilatación α', M.a ? fmt(M.a, 1) + '×10⁻⁶/K' : (M.tipo === 'aislante' ? 'contrae' : '—'));
+  p('Calor específico', fmt(M.cp, 0) + ' J/kg·K');
+  if (M.tipo === 'acero') p('Fluencia fy (20 °C)', '250 MPa'); else if (M.ccs) p('Resist. compresión (CCS)', fmt(M.ccs, M.ccs < 5 ? 1 : 0) + ' MPa');
+  if (M.rul) p('Refract. bajo carga (RUL)', fmt(M.rul, 0) + ' °C');
+  if (M.por) p('Porosidad aparente', fmt(M.por, 0) + ' %');
+  p('Calentamiento máx.', fmt(M.vc, 0) + ' °C/h');
+  p('Norma de referencia', M.norma);
+  h += '</div>';
+  if (C) {
+    h += '<div class="sub">Estado en este horno</div><div class="prop">';
+    p('Cara caliente', fmt(C.Th, 0) + ' °C'); p('Cara fría', fmt(C.Tc, 0) + ' °C');
+    p('Uso de su límite', '<span style="color:' + cUso(C.uso) + '">' + fmt(C.uso * 100, 0) + ' %</span>');
+    p('k media en servicio', fmt(C.k, 2) + ' W/m·K');
+    if (C.masa != null) { p('Peso de la capa', fmt(C.masa / 1000, 1) + ' t'); p('Peso por m²', fmt(C.kgm2, 0) + ' kg/m²'); }
+    if (C.dil) {
+      p('Dilatación', fmt(C.dil.mm_m, 2) + ' mm/m');
+      if (C.dil.L != null) p('Crecimiento a lo largo', fmt(C.dil.L, 1) + ' mm');
+      if (C.dil.circ != null) { p('Crecimiento perimetral', fmt(C.dil.circ, 0) + ' mm'); p('Crecimiento axial libre', fmt(C.dil.ax, 0) + ' mm'); }
+    }
+    if (C.calor != null) p('Calor acumulado', fmt(C.calor / 1000, 2) + ' GJ');
+    h += '</div>';
+  }
+  // composición
+  var ks = Object.keys(M.comp);
+  h += '<div class="sub">Composición química típica (%)</div><div class="comp">';
+  ks.forEach(function (k, i) { h += '<b title="' + k + '" style="width:' + M.comp[k] + '%;background:' + CCOL[i % CCOL.length] + '"></b>'; });
+  h += '</div><div class="cl">';
+  ks.forEach(function (k, i) { h += '<span><i style="background:' + CCOL[i % CCOL.length] + '"></i>' + k + ' ' + fmt(M.comp[k], M.comp[k] < 10 && M.comp[k] % 1 ? 1 : 0) + '</span>'; });
+  h += '</div>';
+  // química
+  if (M.tipo !== 'concreto') {
+    h += '<div class="sub">Resistencia química y física (0 – 5)</div>';
+    var act = {};
+    if (idx === 0 && R.quim) R.quim.f.forEach(function (f) { act[f.k] = 1; if (f.k === 'esc') { act.ac = 1; act.ba = 1; } });
+    Object.keys(QN).forEach(function (k) {
+      var v = M.q[k];
+      h += '<div class="qrow" style="opacity:' + (idx === 0 && !act[k] ? 0.5 : 1) + '"><span>' + QN[k] + (idx === 0 && act[k] ? ' ●' : '') + '</span>' + colBar(v * 20, cQ(v)) + '<b>' + v + '</b></div>';
+    });
+    if (idx === 0 && R.quim) h += '<p>Con el ambiente elegido: <b style="color:' + cQ(R.quim.s) + '">' + R.quim.et + '</b>' + (R.quim.crit && R.quim.s < 4 ? ' — factor crítico: ' + R.quim.crit.n.toLowerCase() + '.' : '.') + ' <span class="mini">(● = factor activo en este horno)</span></p>';
+    else if (idx > 0) h += '<p class="mini">Capa protegida por la cara caliente: la química solo importa si la escoria o los álcalis infiltran el revestimiento.</p>';
+  }
+  h += '<p>' + M.nota + '</p>';
+  return h;
+}
+function detalle() {
+  var d = $('det'), k = U.sel, h = '', t = TIPOS[S.tipo];
+  if (!R) return;
+  if (k[0] === 'c') {
+    var i = +k.slice(1), c = R.capas[i];
+    if (!c) { d.innerHTML = ''; return; }
+    h = fichaMaterial(c.m, c, i);
+    if (c.m === 'acero' && R.ky != null) h += '<p>A ' + fmt(R.TsAc, 0) + ' °C el acero conserva <b>' + fmt(R.ky * 100, 0) + ' %</b> de su fluencia (fy ≈ ' + fmt(R.fy, 0) + ' MPa) y ' + fmt(R.kE * 100, 0) + ' % de su módulo elástico.</p>';
+    if (c.m === 'acero' && t.geo === 'cil') {
+      var lin = R.capas[0];
+      var apr = lin.dil.rad - c.dil.rad;
+      h += '<p>Apriete ladrillo–carcasa: el ladrillo crece radialmente <b>' + fmt(lin.dil.rad, 1) + ' mm</b> y la carcasa <b>' + fmt(c.dil.rad, 1) + ' mm</b> → ' + (apr > 0 ? 'el revestimiento queda comprimido ' + fmt(apr, 1) + ' mm (deja juntas de cartón o mortero para absorberlo).' : 'queda holgura de ' + fmt(-apr, 1) + ' mm (el ladrillo se puede aflojar y girar).') + ' La carcasa se alarga ' + fmt(c.dil.ax, 0) + ' mm en ' + fmt(S.L, 0) + ' m: las llantas deben flotar sobre los rodillos.</p>';
+    }
+  } else if (k === 'sol') {
+    if (t.geo === 'caja') {
+      h = '<p><b>Solera y cimentación</b><span class="tag">' + (S.vent ? 'ventilada' : 'losa sobre el suelo') + '</span></p>';
+      h += '<table class="t"><tr><th>Capa</th><th>e</th><th>T cal. → fría</th><th>Uso</th></tr>';
+      R.solC.forEach(function (c) { h += '<tr><td>' + MAT[c.m].n + '</td><td class="n">' + fmt(c.e, 0) + '</td><td class="n">' + fmt(c.Th, 0) + ' → ' + fmt(c.Tc, 0) + ' °C</td><td>' + colBar(c.uso * 100, cUso(c.uso)) + '</td></tr>'; });
+      h += '</table>';
+      h += '<p>' + (S.vent ? 'Bajo el refractario hay canales de aire (≈' + fmt(R.Tcanal, 0) + ' °C en su techo) que retiran calor; la losa queda a <b>' + fmt(R.Tlosa, 0) + ' °C</b>.' : 'La losa apoya directamente sobre el suelo y recibe todo el calor que atraviesa la solera: queda a <b>' + fmt(R.Tlosa, 0) + ' °C</b>. El suelo se comporta como un aislante semi-infinito (R ≈ ' + fmt(R.Rsoil, 2) + ' m²K/W).') + '</p>';
+      h += '<div class="prop"><div><span>Pérdida por la solera</span><b>' + fmt(R.Qsol, 1) + ' kW</b></div><div><span>Peso total sobre la losa</span><b>' + fmt(R.W, 1) + ' t</b></div><div><span>Área de la losa</span><b>' + fmt(R.Asup, 1) + ' m²</b></div><div><span>Presión al suelo</span><b style="color:' + cUso(R.qs / S.qadm) + '">' + fmt(R.qs, 0) + ' kPa</b></div><div><span>q admisible</span><b>' + S.qadm + ' kPa</b></div><div><span>Esfuerzo en la base del muro</span><b>' + fmt(R.sigBase, 2) + ' MPa</b></div></div>';
+      h += '<p class="mini">El esfuerzo por peso propio en la base del muro de trabajo (incluye el techo) es ' + fmt(R.sigBase / Math.max(0.1, MAT[S.capas[0][0]].ccs) * 100, 1) + ' % de su resistencia en frío: en hornos el límite real lo da la refractariedad bajo carga (RUL) y la fluencia en caliente, no la compresión.</p>';
+      h += fichaMaterial('concreto', null, 9);
+    } else {
+      h = '<p><b>Apoyos (pilares con rodillos) y cimentación</b></p>';
+      h += '<div class="prop"><div><span>Peso del revestimiento</span><b>' + fmt(R.Wlin, 0) + ' t</b></div><div><span>Peso de la carcasa + llantas</span><b>' + fmt(R.Wac, 0) + ' t</b></div><div><span>Material en proceso</span><b>' + fmt(S.carga, 0) + ' t</b></div><div><span>Peso total</span><b>' + fmt(R.W, 0) + ' t</b></div><div><span>Reacción por apoyo</span><b>' + fmt(R.Rap, 0) + ' kN</b></div><div><span>Presión en zapata</span><b style="color:' + cUso(R.qs / S.qadm) + '">' + fmt(R.qs, 0) + ' kPa</b></div></div>';
+      h += '<p>El horno descansa sobre ' + S.apoyos + ' pilares con rodillos. La carcasa crece ' + fmt(R.capas[R.capas.length - 1].dil.ax, 0) + ' mm al calentarse: un apoyo es fijo (axial) y los demás deben permitir el desplazamiento. Las zapatas trabajan casi frías: lo crítico es la reacción, el asentamiento diferencial y la alineación de los rodillos.</p>';
+    }
+  } else if (k === 'quem') {
+    var F = COMB[S.comb.f];
+    h = '<p><b>Quemadores</b><span class="tag">' + F.n + '</span></p><div class="prop">';
+    h += '<div><span>Potencia total</span><b>' + fmtP(R.Pq) + '</b></div><div><span>Por quemador (' + S.comb.nq + ')</span><b>' + fmtP(R.Pq / S.comb.nq) + '</b></div>';
+    h += '<div><span>Rendimiento η</span><b>' + fmt(R.eta * 100, 0) + ' %</b></div><div><span>Llama adiabática</span><b>' + fmt(R.Tad, 0) + ' °C</b></div>';
+    h += '<div><span>Consumo</span><b>' + fmt(R.fuel, R.fuel < 100 ? 1 : 0) + ' ' + F.u + '</b></div><div><span>CO₂ emitido</span><b>' + fmt(R.co2 * 24 / 1000, 1) + ' t/día</b></div>';
+    h += '<div><span>PCI</span><b>' + fmt(F.pci / 1000, 1) + ' MJ/kg</b></div><div><span>Aire estequiométrico</span><b>' + fmt(F.afr, 1) + ' kg/kg</b></div></div>';
+    h += '<p>El rendimiento cae cuando los gases salen calientes o con mucho exceso de aire. Precalentar el aire de combustión (recuperador) sube la temperatura de llama y el rendimiento. ' + (S.tipo === 'ladrillero' && S.comb.f === 'glp' ? 'Equivale a ≈' + fmt(R.fuel * 24 / 10, 0) + ' balones de 10 kg de GLP por día.' : '') + '</p>';
+    h += '<p class="mini">El bloque del quemador y la lumbrera se hacen con concreto refractario denso o alta alúmina (zona de mayor choque térmico).</p>';
+  } else if (k === 'chim') {
+    h = '<p><b>Chimenea</b></p><div class="prop">';
+    h += '<div><span>Tiro teórico</span><b>' + fmt(R.tiro, 0) + ' Pa</b></div><div><span>Fricción + salida</span><b>' + fmt(R.fric + R.sal, 1) + ' Pa</b></div>';
+    h += '<div><span>Tiro neto</span><b style="color:' + (R.neto >= S.chim.req ? 'var(--ok)' : 'var(--warn)') + '">' + fmt(R.neto, 0) + ' Pa</b></div><div><span>Altura requerida</span><b>' + (isFinite(R.Hreq) ? fmt(R.Hreq, 1) + ' m' : '—') + '</b></div>';
+    h += '<div><span>Caudal de gases</span><b>' + fmt(R.Vg, 2) + ' m³/s</b></div><div><span>Velocidad</span><b>' + fmt(R.vel, 1) + ' m/s</b></div>';
+    h += '<div><span>Densidad aire / gases</span><b>' + fmt(R.rhoA, 3) + ' / ' + fmt(R.rhoG, 3) + '</b></div></div>';
+    h += '<p>El tiro nace de la diferencia de densidad entre el aire frío exterior y los gases calientes. Velocidad recomendada 6–10 m/s. Revestimiento interior típico: concreto refractario aislante o ladrillo sílico-aluminoso en la base, acero o concreto armado fuera (ACI 307). ' + (COMB[S.comb.f].s ? 'Con combustibles con azufre mantener los gases sobre ≈160 °C para evitar condensación de ácido sulfúrico.' : '') + '</p>';
+    if (S.tipo === 'rotatorio') h += '<p class="mini">En plantas de cemento el tiro lo da un ventilador de tiro inducido (varios kPa); la chimenea solo dispersa los gases.</p>';
+  } else if (k === 'carga') {
+    h = '<p><b>Carga: ' + t.cargaN + '</b></p><p>' + fmt(S.carga, 0) + ' t. Se suma al peso sobre la cimentación. Calor útil al producto: ' + fmtP(S.comb.qu) + ' (lo que se lleva el producto al calentarse, fundirse o reaccionar), frente a ' + fmtP(R.Qtot) + ' perdidos por paredes y solera.</p>';
+    var tot = S.comb.qu + R.Qtot + R.Pq * (1 - R.eta);
+    h += '<div class="sub">Balance de energía</div>';
+    [['Calor útil', S.comb.qu, '#f0c060'], ['Pérdida por paredes y techo', R.Qpar, '#d06a4e'], ['Pérdida por la solera', R.Qsol, '#9a86d6'], ['Gases por la chimenea', R.Pq * (1 - R.eta), '#7fb0e0']].forEach(function (x) {
+      h += '<div class="qrow"><span>' + x[0] + '</span>' + colBar(x[1] / tot * 100, x[2]) + '<b>' + fmt(x[1] / tot * 100, 0) + '%</b></div>';
+    });
+  }
+  d.innerHTML = h;
+}
+
+/* ---------- resultados ---------- */
+function recalcular() {
+  R = calcular(S);
+  var t = TIPOS[S.tipo], r = $('res'), h = '';
+  function c(k, v, u, cl) { h += '<div><div class="k">' + k + '</div><div class="v ' + (cl || '') + '">' + v + ' <small>' + (u || '') + '</small></div></div>'; }
+  c('T. superficie exterior', fmt(R.Ts, 0), '°C', R.Ts > 300 ? 'bad' : R.Ts > 60 ? 'warn' : 'ok');
+  c('Flujo de calor', fmt(R.q, 0), 'W/m²');
+  c(t.geo === 'cil' ? 'Pérdida por la carcasa' : 'Pérdida paredes + techo', fmtP(R.Qpar), '');
+  if (t.geo === 'caja') { c('Pérdida por la solera', fmtP(R.Qsol), ''); c('T. losa de concreto', fmt(R.Tlosa, 0), '°C', R.Tlosa > 93 ? 'bad' : R.Tlosa > 65 ? 'warn' : 'ok'); }
+  else c('Alargamiento carcasa', fmt(R.capas[R.capas.length - 1].dil.ax, 0), 'mm');
+  c('Peso total', fmt(R.W, R.W < 100 ? 1 : 0), 't');
+  if (t.geo === 'cil') c('Reacción por apoyo', fmt(R.Rap, 0), 'kN');
+  c('Presión al suelo', fmt(R.qs, 0), 'kPa', R.qs > S.qadm ? 'bad' : 'ok');
+  c('Calor acumulado', fmt(R.cal / 1000, 1), 'GJ');
+  c('Calentamiento mín.', fmt(R.tcal, 1), 'h · por ' + R.tcalPor);
+  c('Potencia quemadores', fmtP(R.Pq), '');
+  c('Rendimiento η', fmt(R.eta * 100, 0), '%', R.eta < 0.4 ? 'warn' : '');
+  c('Consumo', fmt(R.fuel, R.fuel < 100 ? 1 : 0), COMB[S.comb.f].u);
+  c('CO₂', fmt(R.co2 * 24 / 1000, 1), 't/día');
+  c('Llama adiabática', fmt(R.Tad, 0), '°C');
+  c('Tiro neto chimenea', fmt(R.neto, 0), 'Pa', R.neto < S.chim.req ? 'warn' : 'ok');
+  c('Velocidad gases', fmt(R.vel, 1), 'm/s', R.vel > 15 ? 'warn' : '');
+  if (R.fy != null) c('fy de la carcasa', fmt(R.fy, 0), 'MPa', R.ky < 1 ? 'warn' : 'ok');
+  c('Química cara caliente', R.quim.et, '', R.quim.s >= 3 ? 'ok' : R.quim.s >= 2 ? 'warn' : 'bad');
+  r.innerHTML = h;
+  // alertas
+  var a = $('alertas'); a.innerHTML = '';
+  if (!R.alertas.length) a.appendChild(el('div', 'al ok', '✓ Todas las capas trabajan dentro de sus límites típicos.'));
+  R.alertas.forEach(function (x) { a.appendChild(el('div', 'al ' + x[0], (x[0] === 'bad' ? '⛔ ' : '⚠ ') + x[1])); });
+  // tabla
+  var tb = '<table class="t"><tr><th>Capa</th><th>e mm</th><th>T °C</th><th>Límite</th><th>Uso</th><th>kg/m²</th><th>mm/m</th></tr>';
+  R.capas.forEach(function (c, i) {
+    var M = MAT[c.m];
+    tb += '<tr><td><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:' + M.c + ';margin-right:5px"></i>' + nombreCorto(c.m) + '</td><td class="n">' + fmt(c.e, 0) + '</td><td class="n">' + fmt(c.Th, 0) + '→' + fmt(c.Tc, 0) + '</td><td class="n">' + M.tmax + '</td><td>' + colBar(c.uso * 100, cUso(c.uso)) + '<span class="mini">' + fmt(c.uso * 100, 0) + ' %</span></td><td class="n">' + fmt(c.kgm2, 0) + '</td><td class="n">' + fmt(c.dil.mm_m, 1) + '</td></tr>';
+  });
+  tb += '</table><p class="mini">Espesor total ' + fmt(R.tot * 1000, 0) + ' mm' + (R.Di ? ' · Ø interior libre ' + fmt(R.Di, 2) + ' m' : '') + '. Uso = cara caliente / temperatura máxima de servicio típica. mm/m = dilatación libre a la temperatura media de la capa (deja juntas de ese orden por metro en ladrillos densos).</p>';
+  $('tab').innerHTML = tb;
+  refrescarChips(); info(); sucio = true;
+}
+
+function info() {
+  var t = TIPOS[S.tipo], h = '';
+  if (U.vista === 'despiece') {
+    h = '<h2>Despiece 3D</h2><p>Corte transversal del horno con cada capa separada. De adentro hacia afuera: el <b>revestimiento de trabajo</b> (resiste temperatura, escoria y abrasión), los <b>aislantes</b> (reducen la pérdida de calor), la <b>carcasa de acero</b> (estructura y hermeticidad) y la <b>cimentación</b>.</p><p>Toca una pieza para ver sus propiedades físicas y químicas. Con 🌡 cada capa se pinta según su temperatura media de servicio.</p><p>Los espesores de pared están exagerados para que se vean' + (t.geo === 'cil' ? ' y solo se dibuja un tramo del cilindro' : '') + '.</p>';
+    h += '<div class="ley"><span><i style="background:#c98a4b"></i>Ladrillo denso</span><span><i style="background:#efe6d2"></i>Aislante ligero</span><span><i style="background:#7d8a99"></i>Acero</span><span><i style="background:#8f9196"></i>Concreto</span><span><i style="background:#5fd4ff"></i>Pieza seleccionada</span><span><i style="background:linear-gradient(90deg,#300,#f30,#fb0,#fff)"></i>Escala térmica</span></div>';
+  } else if (U.vista === 'perfil') {
+    h = '<h2>Perfil térmico</h2><p>Temperatura a través de la pared, de la cara caliente (izquierda) al aire exterior. La pendiente es mayor donde la conductividad es baja: los aislantes "absorben" la mayor caída de temperatura con poco espesor.</p><p>La línea punteada de cada capa es su temperatura máxima de servicio típica; si la curva la supera, la capa falla (se contrae, funde o pierde resistencia). Los puntos que avanzan representan el flujo de calor.</p><p>Las capas muy delgadas (acero) se dibujan con un ancho mínimo para que se vean.</p>';
+    h += '<div class="ley"><span><i style="background:#ffcf5a"></i>Temperatura</span><span><i style="background:#ff6b6b"></i>Límite superado</span><span><i style="background:#8f9bb8"></i>Límite de la capa</span><span><i style="background:#ff8a3d"></i>Flujo de calor</span></div>';
+  } else {
+    h = '<h2>Quemador y chimenea</h2><p>El quemador entrega la potencia necesaria para el calor útil más las pérdidas por paredes, dividida entre el rendimiento η (lo que no se va por la chimenea).</p><p>La chimenea genera tiro porque la columna de gases calientes pesa menos que una de aire frío de la misma altura. El gráfico de la derecha muestra la presión dentro y fuera: la separación en la base es el tiro.</p><p>Las partículas suben a la velocidad relativa de los gases.</p>';
+    h += '<div class="ley"><span><i style="background:#7fb0e0"></i>Presión exterior (aire)</span><span><i style="background:#ff8a3d"></i>Presión interior (gases)</span><span><i style="background:rgba(56,211,159,.6)"></i>Tiro disponible</span><span><i style="background:#f5b942"></i>Tiro requerido</span></div>';
+  }
+  $('cardInfo').innerHTML = h;
+}
+
+/* ---------- canvas ---------- */
+var cv = $('cv'), ctx = cv.getContext('2d'), W = 360, H = 400, DPR = Math.min(2, devicePixelRatio || 1), FS = PC ? 1.25 : 1;
+var cache = document.createElement('canvas'), cctx = cache.getContext('2d'), sucio = true, hits = [], hitsBase = [];
+function tam() {
+  W = cv.parentElement.clientWidth || 360;
+  H = PC ? Math.max(520, Math.min(innerHeight - 110, W * 0.62)) : Math.max(380, Math.round(innerHeight * 0.58));
+  cv.width = W * DPR; cv.height = H * DPR; cv.style.height = H + 'px';
+  cache.width = W * DPR; cache.height = H * DPR; sucio = true;
+}
+addEventListener('resize', tam);
+function txt(c, s, x, y, col, size, al, bold) { c.font = (bold ? '600 ' : '') + Math.round(size * FS) + 'px system-ui,sans-serif'; c.fillStyle = col; c.textAlign = al || 'left'; c.fillText(s, x, y); }
+function shade(hex, f) {
+  var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  if (f < 1) { r *= f; g *= f; b *= f; } else { r += (255 - r) * (f - 1); g += (255 - g) * (f - 1); b += (255 - b) * (f - 1); }
+  return 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')';
+}
+function heat(T) { // escala térmica 0 → 1600 °C
+  var x = Math.max(0, Math.min(1, (T - 20) / 1500)), st = [[0, [40, 60, 110]], [0.15, [90, 40, 70]], [0.35, [180, 30, 20]], [0.6, [255, 110, 20]], [0.82, [255, 210, 60]], [1, [255, 250, 230]]];
+  for (var i = 1; i < st.length; i++) if (x <= st[i][0]) { var f = (x - st[i-1][0]) / (st[i][0] - st[i-1][0]), a = st[i-1][1], b = st[i][1]; return 'rgb(' + Math.round(a[0] + f * (b[0] - a[0])) + ',' + Math.round(a[1] + f * (b[1] - a[1])) + ',' + Math.round(a[2] + f * (b[2] - a[2])) + ')'; }
+  return 'rgb(255,250,230)';
+}
+function hex(rgb) { var m = rgb.match(/\d+/g); return '#' + m.map(function (v) { return (+v).toString(16).padStart(2, '0'); }).join(''); }
+
+/* ---- despiece ---- */
+var G3 = null;
+function geometria() {
+  var t = TIPOS[S.tipo], ex = U.exA, cil = t.geo === 'cil', capas = R.capas, n = capas.length;
+  var tot = R.tot, base = cil ? R.Di / 2 : S.B / 2, fe = Math.max(1, (cil ? 0.32 : 0.26) * base / tot);
+  var Lv = cil ? Math.min(S.L, 2.4 * S.Ds) : S.L;
+  var els = [], a = 0, gap = ex * 0.09 * base * 2;
+  capas.forEach(function (c, j) {
+    var ai = a, ao = a + c.e / 1000 * fe; a = ao;
+    var g = gap * j, z0 = ex * j * 0.16 * Lv;
+    els.push({k: 'c' + j, m: c.m, col: U.temp ? hex(heat(c.Tm)) : MAT[c.m].c, z0: z0, z1: Lv, ri: ai + g, ro: ao + g});
+  });
+  var tw = a + gap * (n - 1);
+  var sol = [];
+  if (!cil) {
+    var f = 0;
+    R.solC.forEach(function (c, j) {
+      var fi = f, fo = f + c.e / 1000 * (c.m === 'concreto' ? Math.min(fe, 1.6) : fe); f = fo;
+      var g = gap * (j + 1) * 0.8 + (c.m === 'concreto' && S.vent ? 0.12 * base : 0);
+      sol.push({k: c.m === 'concreto' ? 'sol' : 'sol', m: c.m, col: U.temp ? hex(heat((c.Th + c.Tc) / 2)) : MAT[c.m].c, z0: c.m === 'concreto' ? -0.04 * Lv : 0, z1: Lv + (c.m === 'concreto' ? 0.04 * Lv : 0), yi: -fi - g, yo: -fo - g, w: base + tw + (c.m === 'concreto' ? 0.5 + 0.06 * base : 0), losa: c.m === 'concreto'});
+    });
+  }
+  return {cil: cil, els: els, sol: sol, base: base, fe: fe, Lv: Lv, tw: tw, H: S.H, Ri: base};
+}
+function proy(G, x, y, z) {
+  return [G.cx + (x + z * 0.42) * G.sc, G.cy - (y + z * 0.27) * G.sc];
+}
+function pathRing(c, G, e, z, P) {
+  var p = P || new Path2D();
+  if (G.cil) {
+    var cxy = proy(G, 0, 0, z), ro = (G.Ri + e.ro) * G.sc, ri = (G.Ri + e.ri) * G.sc;
+    p.moveTo(cxy[0] + ro, cxy[1]); p.arc(cxy[0], cxy[1], ro, 0, Math.PI * 2);
+    p.moveTo(cxy[0] + ri, cxy[1]); p.arc(cxy[0], cxy[1], ri, 0, Math.PI * 2, true);
+  } else {
+    var bo = G.base + e.ro, bi = G.base + e.ri, ho = G.H + e.ro, hi = G.H + e.ri, q;
+    q = [[-bo, 0], [-bo, ho], [bo, ho], [bo, 0], [bi, 0], [bi, hi], [-bi, hi], [-bi, 0]];
+    q.forEach(function (pt, i) { var s = proy(G, pt[0], pt[1], z); if (i) p.lineTo(s[0], s[1]); else p.moveTo(s[0], s[1]); });
+    p.closePath();
+  }
+  return p;
+}
+function pathSol(G, e, z) {
+  var p = new Path2D(), q = [[-e.w, e.yo], [-e.w, e.yi], [e.w, e.yi], [e.w, e.yo]];
+  q.forEach(function (pt, i) { var s = proy(G, pt[0], pt[1], z); if (i) p.lineTo(s[0], s[1]); else p.moveTo(s[0], s[1]); });
+  p.closePath(); return p;
+}
+function dibujarDespiece(c) {
+  var G = geometria(); G3 = G; hits = [];
+  // escala para que entre
+  var wx = G.base + G.tw + (G.cil ? 0 : 0.6) , top = G.cil ? G.base + G.tw : G.H + G.tw, bot = G.cil ? -(G.base + G.tw) - 0.9 * G.base : (G.sol.length ? G.sol[G.sol.length - 1].yo : 0) - 0.1;
+  var chimH = G.cil ? 0 : Math.min(S.chim.H, 1.3 * G.H + 1.5) * (1 + 0) + U.exA * 0.5;
+  var spanX = 2 * wx + G.Lv * 0.42, spanY = top - bot + G.Lv * 0.27 + (G.cil ? 0 : chimH * 0.6);
+  var labW = U.et ? (PC ? Math.min(330, W * 0.3) : Math.min(128, W * 0.34)) : 0;
+  var avW = W - labW - 24, avH = H - 56;
+  G.sc = Math.min(avW / spanX, avH / spanY);
+  G.cx = 12 + wx * G.sc + (avW - spanX * G.sc) / 2; G.cy = H - 14 - (-bot) * G.sc - (avH - spanY * G.sc) * 0.35;
+  // fondo
+  var bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0a1020'); bg.addColorStop(1, '#05070f'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  // piso
+  c.strokeStyle = 'rgba(120,140,180,.12)'; c.lineWidth = 1;
+  for (var gx = -6; gx <= 6; gx++) { var a1 = proy(G, gx * wx / 3, bot, -0.2 * G.Lv), a2 = proy(G, gx * wx / 3, bot, 1.2 * G.Lv); c.beginPath(); c.moveTo(a1[0], a1[1]); c.lineTo(a2[0], a2[1]); c.stroke(); }
+  // apoyos del rotatorio
+  if (G.cil) {
+    [0.3, 0.8].forEach(function (fz) {
+      var z = fz * G.Lv, R0 = G.Ri + G.tw, yb = bot;
+      var pts = [[-R0 * 0.7, yb], [-R0 * 0.45, -R0 * 0.9], [R0 * 0.45, -R0 * 0.9], [R0 * 0.7, yb]];
+      c.fillStyle = U.sel === 'sol' ? '#5b7a8c' : '#6d7077'; c.beginPath();
+      pts.forEach(function (p, i) { var s = proy(G, p[0], p[1] - U.exA * 0.15 * G.base, z); if (i) c.lineTo(s[0], s[1]); else c.moveTo(s[0], s[1]); }); c.closePath(); c.fill();
+      c.strokeStyle = U.sel === 'sol' ? '#5fd4ff' : '#9aa0aa'; c.lineWidth = U.sel === 'sol' ? 2.5 : 1; c.stroke();
+      // rodillos
+      [-0.42, 0.42].forEach(function (rx) { var s = proy(G, rx * R0, -R0 * 0.93 - U.exA * 0.15 * G.base, z); c.fillStyle = '#b9c2cc'; c.beginPath(); c.arc(s[0], s[1], 0.13 * R0 * G.sc, 0, 7); c.fill(); });
+      var pp = new Path2D(); pts.forEach(function (p, i) { var s = proy(G, p[0], p[1] - U.exA * 0.15 * G.base, z); if (i) pp.lineTo(s[0], s[1]); else pp.moveTo(s[0], s[1]); }); pp.closePath();
+      hits.push({k: 'sol', p: pp, a: 1});
+    });
+  }
+  // eventos por profundidad
+  var all = G.els.slice(), ev = [];
+  G.sol.forEach(function (s) { all.push(s); });
+  var pxDepth = G.Lv * 0.5 * G.sc, N = Math.max(20, Math.min(PC ? 150 : 90, Math.ceil(pxDepth / 1.3)));
+  all.forEach(function (e) {
+    for (var i = 0; i <= N; i++) { var z = e.z1 - (e.z1 - e.z0) * i / N; ev.push({z: z, e: e, front: i === N}); }
+  });
+  ev.sort(function (a, b) { return b.z - a.z; });
+  // pared del fondo (cámaras)
+  if (!G.cil) {
+    var e0 = G.els[0], bp = new Path2D(), q = [[-G.base, 0], [-G.base, G.H], [G.base, G.H], [G.base, 0]];
+    q.forEach(function (pt, i) { var s = proy(G, pt[0], pt[1], G.Lv); if (i) bp.lineTo(s[0], s[1]); else bp.moveTo(s[0], s[1]); }); bp.closePath();
+    c.fillStyle = shade(e0.col, 0.42); c.fill(bp);
+  }
+  ev.forEach(function (v) {
+    var e = v.e, p = e.yi != null ? pathSol(G, e, v.z) : pathRing(c, G, e, v.z), sel = U.sel === e.k;
+    if (v.front) {
+      c.fillStyle = sel ? shade(e.col, 1.12) : e.col; c.fill(p, 'evenodd');
+      if (MAT[e.m].lad && !U.temp) juntas(c, G, e, v.z, p);
+      c.strokeStyle = sel ? '#5fd4ff' : shade(e.col, 0.5); c.lineWidth = sel ? 2.5 : 1; c.stroke(p);
+      if (sel) { c.save(); c.shadowColor = '#5fd4ff'; c.shadowBlur = 12; c.stroke(p); c.restore(); }
+      hits.push({k: e.k, p: p, a: e.yi != null ? 2 : 9 - 0.1 * G.els.indexOf(e)});
+    } else { c.fillStyle = shade(e.col, sel ? 0.8 : 0.58); c.fill(p, 'evenodd'); }
+  });
+  // chimenea (cámaras)
+  if (!G.cil) {
+    var e1 = G.els[G.els.length - 1], ytop = G.H + e1.ro + U.exA * 0.35 * G.H, zc = 0.72 * G.Lv, xc = G.base * 0.35, rc = Math.max(0.12, S.chim.d / 2) * Math.min(1.6, G.fe * 0.6);
+    var hv = Math.min(S.chim.H, 1.3 * G.H + 1.5);
+    var b0 = proy(G, xc, ytop, zc), b1 = proy(G, xc, ytop + hv, zc), rw = rc * G.sc, sel = U.sel === 'chim';
+    var gr = c.createLinearGradient(b0[0] - rw, 0, b0[0] + rw, 0); gr.addColorStop(0, '#5e6878'); gr.addColorStop(0.5, sel ? '#c4ecff' : '#aab4c3'); gr.addColorStop(1, '#4a5361');
+    c.fillStyle = gr; c.fillRect(b0[0] - rw, b1[1], 2 * rw, b0[1] - b1[1]);
+    c.beginPath(); c.ellipse(b1[0], b1[1], rw, rw * 0.35, 0, 0, 7); c.fillStyle = '#20242c'; c.fill(); c.strokeStyle = sel ? '#5fd4ff' : '#8a93a3'; c.lineWidth = sel ? 2.5 : 1; c.stroke();
+    c.strokeRect(b0[0] - rw, b1[1], 2 * rw, b0[1] - b1[1]);
+    var pc = new Path2D(); pc.rect(b0[0] - rw - 4, b1[1] - 4, 2 * rw + 8, b0[1] - b1[1] + 8); hits.push({k: 'chim', p: pc, a: 9.5});
+    if (S.chim.H > hv + 0.1) txt(c, '≈ ' + fmt(S.chim.H, 0) + ' m (recortada)', b1[0] + rw + 4, b1[1] + 10, '#8f9bb8', 9.5);
+    G.chimTop = b1; G.chimR = rw;
+  }
+  // quemador
+  var qx, qy, qz;
+  if (G.cil) { qz = -0.25 * G.Lv - U.exA * 0.3 * G.Lv; var s0 = proy(G, 0, 0, qz), s1 = proy(G, 0, 0, 0.05 * G.Lv); G.qA = s0; G.qB = s1; }
+  else {
+    var eL = G.els[G.els.length - 1]; qz = 0.25 * G.Lv; qy = 0.55 * G.H;
+    var s0b = proy(G, G.base + eL.ro + 0.35 * G.base + U.exA * 0.35 * G.base, qy, qz), s1b = proy(G, G.base, qy, qz); G.qA = s0b; G.qB = s1b;
+  }
+  var selq = U.sel === 'quem';
+  c.strokeStyle = selq ? '#5fd4ff' : '#c9ced8'; c.lineWidth = Math.max(4, 0.09 * G.base * G.sc); c.lineCap = 'round';
+  c.beginPath(); c.moveTo(G.qA[0], G.qA[1]); c.lineTo(G.qB[0], G.qB[1]); c.stroke();
+  c.fillStyle = selq ? '#5fd4ff' : '#ff9a3c'; c.beginPath(); c.arc(G.qA[0], G.qA[1], c.lineWidth * 0.9, 0, 7); c.fill(); c.lineCap = 'butt';
+  var pq = new Path2D(); pq.arc(G.qA[0], G.qA[1], 18, 0, 7); hits.push({k: 'quem', p: pq, a: 9.6});
+  // etiquetas
+  if (U.et) etiquetas(c, G, labW);
+  hitsBase = hits.slice();
+  txt(c, 'Espesores ×' + fmt(G.fe, 1) + (G.cil ? ' · tramo de ' + fmt(G.Lv, 1) + ' m de ' + fmt(S.L, 0) + ' m' : ''), 10, H - 8, '#5f6b88', 9.5);
+}
+function juntas(c, G, e, z, p) {
+  c.save(); c.clip(p, 'evenodd'); c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 0.8;
+  var hb = 0.075 * G.fe * G.sc; if (hb < 3) { c.restore(); return; }
+  var o = proy(G, 0, 0, z);
+  for (var y = o[1] + 60 * hb; y > o[1] - 80 * hb - (G.H + 2) * G.sc; y -= hb) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+  c.restore();
+}
+function etiquetas(c, G, labW) {
+  var items = [];
+  G.els.forEach(function (e, j) {
+    var C = R.capas[j], mid = (e.ri + e.ro) / 2, pt;
+    if (G.cil) { var ang = -0.25 + j * 0.0; pt = proy(G, (G.Ri + mid) * Math.cos(0.35), (G.Ri + mid) * Math.sin(0.35), e.z0); }
+    else pt = proy(G, G.base + mid, G.H * 0.62, e.z0);
+    items.push({k: e.k, p: pt, t1: (C.m === 'acero' ? 'Carcasa' : (j + 1) + '. ' + nombreCorto(C.m)), t2: fmt(C.e, 0) + ' mm · ' + fmt(C.Th, 0) + '→' + fmt(C.Tc, 0) + (PC ? ' °C' : '°'), col: MAT[C.m].c, bad: C.uso > 1});
+  });
+  if (!G.cil && G.sol.length) { var sb = G.sol[G.sol.length - 1]; items.push({k: 'sol', p: proy(G, sb.w * 0.8, (sb.yi + sb.yo) / 2, 0), t1: 'Solera + losa', t2: 'losa ' + fmt(R.Tlosa, 0) + ' °C', col: '#8f9196', bad: R.Tlosa > 93}); }
+  if (G.cil) items.push({k: 'sol', p: proy(G, (G.Ri + G.tw) * 0.55, -(G.Ri + G.tw) * 1.2, 0.3 * G.Lv), t1: 'Apoyo y rodillos', t2: fmt(R.Rap, 0) + ' kN c/u', col: '#8f9196'});
+  var x0 = W - labW - 4, n = items.length, top = 34, step = Math.min(PC ? 54 : 40, (H - 60) / n);
+  items.sort(function (a, b) { return a.p[1] - b.p[1]; });
+  items.forEach(function (it, i) {
+    var y = top + i * step + 10, sel = U.sel === it.k;
+    c.strokeStyle = sel ? '#5fd4ff' : 'rgba(180,195,225,.45)'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(it.p[0], it.p[1]); c.lineTo(x0 - 8, y); c.lineTo(x0 - 2, y); c.stroke();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(it.p[0], it.p[1], 2.5, 0, 7); c.fill();
+    c.fillStyle = it.col; c.fillRect(x0, y - 9, 8, 8);
+    txt(c, it.t1, x0 + 12, y - 1, sel ? '#5fd4ff' : '#e7ecf7', PC ? 10.5 : 9.5, 'left', true);
+    txt(c, it.t2, x0 + 12, y + 11 * FS, it.bad ? '#ff8f8f' : '#8f9bb8', PC ? 9.5 : 9);
+    var hp = new Path2D(); hp.rect(x0 - 4, y - 12, labW, step - 2); hits.push({k: it.k, p: hp, a: 10});
+  });
+}
+/* animación sobre el despiece */
+var parts = [];
+function animDespiece(c, dt) {
+  var G = G3; if (!G) return;
+  var e0 = G.els[0], t = U.t, Ti = S.Ti;
+  c.save();
+  // recorte a la cavidad (cara frontal interior)
+  var cl = new Path2D();
+  if (G.cil) { var o = proy(G, 0, 0, e0.z0); cl.arc(o[0], o[1], (G.Ri + e0.ri) * G.sc - 1, 0, 7); }
+  else { var q = [[-G.base, 0], [-G.base, G.H], [G.base, G.H], [G.base, 0]]; q.forEach(function (pt, i) { var s = proy(G, pt[0], pt[1], e0.z0); if (i) cl.lineTo(s[0], s[1]); else cl.moveTo(s[0], s[1]); }); cl.closePath(); }
+  c.clip(cl);
+  c.globalCompositeOperation = 'lighter';
+  var hc = heat(Ti), m = hc.match(/\d+/g);
+  var gc = proy(G, 0, G.cil ? 0 : G.H * 0.5, G.Lv * 0.6), rr = (G.cil ? G.Ri : G.base + G.H) * G.sc * 1.3;
+  var g = c.createRadialGradient(gc[0], gc[1], 0, gc[0], gc[1], rr);
+  var fl = 0.22 + 0.05 * Math.sin(t * 7) + 0.03 * Math.sin(t * 13.7);
+  g.addColorStop(0, 'rgba(' + m[0] + ',' + m[1] + ',' + m[2] + ',' + (fl + 0.1) + ')'); g.addColorStop(1, 'rgba(' + m[0] + ',' + m[1] + ',' + m[2] + ',0)');
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  // llama
+  var A = G.qB, Bp;
+  if (G.cil) Bp = proy(G, 0, 0, G.Lv * 0.9); else Bp = proy(G, -G.base * 0.6, G.H * 0.5, G.Lv * 0.25);
+  var len = Math.min(1, 0.35 + Math.log10(Math.max(10, R.Pq / S.comb.nq)) / 6);
+  for (var i = 0; i < 26; i++) {
+    var f = i / 26, ff = f * len, x = A[0] + (Bp[0] - A[0]) * ff, y = A[1] + (Bp[1] - A[1]) * ff + Math.sin(t * 9 + i) * 3 * f;
+    var r = (4 + 18 * Math.sin(Math.PI * Math.min(1, f * 1.1))) * (PC ? 1.3 : 1) * (G.cil ? 1.4 : 1);
+    var col = f < 0.25 ? '160,200,255' : f < 0.6 ? '255,190,80' : '255,110,40';
+    var gg = c.createRadialGradient(x, y, 0, x, y, r); gg.addColorStop(0, 'rgba(' + col + ',' + (0.35 * (1 - f * 0.6)) + ')'); gg.addColorStop(1, 'rgba(' + col + ',0)');
+    c.fillStyle = gg; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  }
+  c.globalCompositeOperation = 'source-over';
+  // carga
+  var selC = U.sel === 'carga';
+  if (S.tipo === 'reverbero') {
+    var hb = Math.min(0.35, 0.2 * G.H + 0.05);
+    var bq = new Path2D(), pts = [[-G.base, 0], [-G.base, hb], [G.base, hb], [G.base, 0]];
+    for (var zz = G.Lv; zz >= e0.z0; zz -= G.Lv / 6) { var p2 = new Path2D(); pts.forEach(function (pt, i) { var s = proy(G, pt[0], pt[1], zz); if (i) p2.lineTo(s[0], s[1]); else p2.moveTo(s[0], s[1]); }); c.fillStyle = 'rgba(255,' + (120 + 30 * Math.sin(t * 3 + zz)) + ',40,.35)'; c.fill(p2); }
+    for (var k = 0; k < 12; k++) { var zk = ((k * 0.37 + t * 0.05) % 1) * G.Lv, xk = ((k * 0.61) % 1 - 0.5) * 1.8 * G.base, sk = proy(G, xk, hb, zk); c.fillStyle = 'rgba(255,240,180,.5)'; c.fillRect(sk[0] - 3, sk[1], 6, 1.5); }
+    var hb2 = proy(G, 0, hb, e0.z0); txt(c, 'baño de cobre', hb2[0], hb2[1] + 12, selC ? '#5fd4ff' : '#ffe0b0', 9.5, 'center');
+  } else if (S.tipo === 'rotatorio') {
+    var o2 = proy(G, 0, 0, e0.z0 + 0.02 * G.Lv), Rr = (G.Ri + e0.ri) * G.sc, a0 = Math.PI * 0.32, a1 = Math.PI * 0.95;
+    c.fillStyle = selC ? 'rgba(95,212,255,.5)' : 'rgba(150,95,50,.85)'; c.beginPath(); c.moveTo(o2[0] + Rr * Math.cos(a0), o2[1] + Rr * Math.sin(a0)); c.arc(o2[0], o2[1], Rr, a0, a1); c.closePath(); c.fill();
+    for (var kk = 0; kk < 18; kk++) { var an = a0 + ((kk / 18 + t * 0.08) % 1) * (a1 - a0), rk = Rr * (0.86 + 0.1 * ((kk * 7) % 3) / 2); c.fillStyle = 'rgba(255,170,90,.8)'; c.beginPath(); c.arc(o2[0] + rk * Math.cos(an), o2[1] + rk * Math.sin(an), 2, 0, 7); c.fill(); }
+  } else {
+    // ladrillos apilados o piezas
+    var nz = 4, nx = S.tipo === 'ladrillero' ? 5 : 3;
+    for (var iz = nz - 1; iz >= 0; iz--) for (var ix = 0; ix < nx; ix++) {
+      var zb = (0.15 + iz * 0.2) * G.Lv, xb = (-0.75 + 1.5 * ix / (nx - 1)) * G.base, hgt = S.tipo === 'ladrillero' ? 0.55 * G.H : 0.25 * G.H;
+      var p1 = proy(G, xb - 0.09 * G.base, 0, zb), p3 = proy(G, xb + 0.09 * G.base, hgt, zb);
+      c.fillStyle = selC ? 'rgba(95,212,255,.55)' : (S.tipo === 'ladrillero' ? 'rgba(190,90,50,.9)' : 'rgba(120,130,140,.9)');
+      c.fillRect(p1[0], p3[1], p3[0] - p1[0], p1[1] - p3[1]);
+      c.strokeStyle = 'rgba(0,0,0,.35)'; c.strokeRect(p1[0], p3[1], p3[0] - p1[0], p1[1] - p3[1]);
+    }
+  }
+  c.restore();
+  var hl = new Path2D(cl); hits.push({k: 'carga', p: hl, a: 0});
+  // humo en la chimenea
+  if (G.chimTop) {
+    if (parts.length < 40 && Math.random() < 0.5) parts.push({x: G.chimTop[0] + (Math.random() - 0.5) * G.chimR, y: G.chimTop[1], v: 10 + R.vel * 4, a: 1});
+    parts.forEach(function (p) { p.y -= p.v * dt; p.x += (Math.random() - 0.3) * 0.6; p.a -= dt * 0.5; });
+    parts = parts.filter(function (p) { return p.a > 0 && p.y > 0; });
+    parts.forEach(function (p) { c.fillStyle = 'rgba(170,180,200,' + (p.a * 0.25) + ')'; c.beginPath(); c.arc(p.x, p.y, 4 + (1 - p.a) * 10, 0, 7); c.fill(); });
+  }
+}
+
+/* ---- perfil térmico ---- */
+var flujo = [];
+function perfilDatos() {
+  var t = TIPOS[S.tipo], sol = U.perfil === 'solera' && t.geo === 'caja';
+  var capas = sol ? R.solC : R.capas, w = sol ? R.ws : R.w, cil = t.geo === 'cil' && !sol;
+  return {capas: capas, w: w, cil: cil, sol: sol};
+}
+function dibujarPerfil(c, dt) {
+  var D = perfilDatos(), cp = D.capas, n = cp.length; hits = [];
+  var L = PC ? 70 : 48, Rr = PC ? 80 : 50, top = 44, bot = H - (PC ? 96 : 84), x0 = L + 34, x1 = W - Rr;
+  var tot = 0; cp.forEach(function (c2) { tot += c2.e; });
+  var minw = 12, avail = x1 - x0, ws = cp.map(function (c2) { return Math.max(minw, c2.e / tot * avail); }), sw = ws.reduce(function (a, b) { return a + b; }, 0);
+  ws = ws.map(function (v) { return v * avail / sw; });
+  var Tmax = Math.max(S.Ti, D.capas.reduce(function (a, c2) { return Math.max(a, Math.min(MAT[c2.m].tmax, S.Ti * 1.25)); }, 0)) * 1.06;
+  function Y(T) { return bot - (T - Math.min(0, S.Ta)) / (Tmax - Math.min(0, S.Ta)) * (bot - top); }
+  c.fillStyle = '#05070f'; c.fillRect(0, 0, W, H);
+  // zona caliente
+  var g = c.createLinearGradient(0, 0, x0, 0); g.addColorStop(0, heat(S.Ti)); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.globalAlpha = 0.35 + 0.05 * Math.sin(U.t * 6); c.fillStyle = g; c.fillRect(0, top, x0, bot - top); c.globalAlpha = 1;
+  txt(c, D.sol ? 'Interior' : 'Interior', 6, top + 14, '#ffd7a0', 10.5, 'left', true);
+  txt(c, fmt(S.Ti, 0) + ' °C', 6, top + 28, '#fff', 11, 'left', true);
+  // ejes
+  c.strokeStyle = 'rgba(143,155,184,.18)'; c.lineWidth = 1;
+  var stp = Tmax > 1000 ? 200 : 100;
+  for (var T = 0; T <= Tmax; T += stp) { var y = Y(T); c.beginPath(); c.moveTo(x0 - 4, y); c.lineTo(x1, y); c.stroke(); txt(c, String(T), x0 - 6, y + 3, '#6f7a96', 9, 'right'); }
+  txt(c, '°C', x0 - 6, top - 6, '#6f7a96', 9, 'right');
+  // capas
+  var xs = [x0];
+  cp.forEach(function (c2, i) {
+    var M = MAT[c2.m], xa = xs[i], xb = xa + ws[i]; xs.push(xb);
+    c.fillStyle = U.temp ? heat((c2.Th + c2.Tc) / 2) : M.c; c.globalAlpha = 0.28; c.fillRect(xa, top, xb - xa, bot - top); c.globalAlpha = 1;
+    c.strokeStyle = 'rgba(255,255,255,.15)'; c.beginPath(); c.moveTo(xb, top); c.lineTo(xb, bot); c.stroke();
+    // límite
+    var yl = Y(M.tmax);
+    if (yl > top - 2) { c.setLineDash([4, 4]); c.strokeStyle = c2.Th > M.tmax ? '#ff6b6b' : 'rgba(200,210,230,.6)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(xa, yl); c.lineTo(xb, yl); c.stroke(); c.setLineDash([]); if (xb - xa > 34) txt(c, fmt(M.tmax, 0), (xa + xb) / 2, yl - 3, c2.Th > M.tmax ? '#ff8f8f' : '#9aa5c0', 8.5, 'center'); }
+    // nombre vertical
+    c.save(); c.translate((xa + xb) / 2 + 3, bot - 6); c.rotate(-Math.PI / 2);
+    var nm = (c2.m === 'acero' ? 'Acero' : nombreCorto(c2.m)) + (xb - xa > 18 ? ' · ' + fmt(c2.e, 0) + ' mm' : '');
+    txt(c, nm, 0, 0, '#dfe6f5', xb - xa < 16 ? 8.5 : 10, 'left'); c.restore();
+  });
+  // curva T(x) con k(T)
+  c.strokeStyle = '#ffcf5a'; c.lineWidth = 2.6; c.beginPath();
+  var pts = [];
+  cp.forEach(function (c2, i) {
+    var Th = c2.Th, Tc = c2.Tc, N = 30, Ts = [Th];
+    // integra dT/ds ∝ 1/k(T) y normaliza para terminar en Tc
+    var acc = [0], T = Th, sum = 0;
+    for (var j = 1; j <= N; j++) { sum += 1 / kAt(c2.m, T); acc.push(sum); T = Th + (Tc - Th) * j / N; }
+    for (j = 0; j <= N; j++) {
+      var fr = acc[j] / sum, xx = xs[i] + ws[i] * j / N; // fracción de caída ≈ resistencia acumulada
+      var Tv = Th + (Tc - Th) * fr;
+      if (c2.m === 'concreto' && D.sol && S.vent) Tv = Th + (Tc - Th) * j / N;
+      pts.push([xx, Y(Tv), Tv]);
+    }
+  });
+  // hueco ventilado
+  pts.forEach(function (p, i) { if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }); c.stroke();
+  // ambiente
+  var yA = Y(S.Ta), last = pts[pts.length - 1];
+  c.strokeStyle = 'rgba(127,176,224,.8)'; c.lineWidth = 1.5; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(last[0], last[1]); c.lineTo(W - 6, yA); c.stroke(); c.setLineDash([]);
+  txt(c, D.sol ? 'Suelo' : 'Aire', W - 6, top + 14, '#a9d0ff', 10.5, 'right', true);
+  txt(c, fmt(S.Ta, 0) + ' °C', W - 6, top + 28, '#fff', 11, 'right', true);
+  if (!D.sol && R.w.h) txt(c, 'h = ' + fmt(R.w.h.h, 1) + ' W/m²K', W - 6, top + 42, '#8f9bb8', 9.5, 'right');
+  // temperaturas de interfaz
+  cp.forEach(function (c2, i) {
+    var y = Y(c2.Th), x = xs[i];
+    c.fillStyle = c2.uso > 1 ? '#ff6b6b' : '#fff'; c.beginPath(); c.arc(x, y, 3.5, 0, 7); c.fill();
+    if (i === 0 || ws[i - 1] > 26) txt(c, fmt(c2.Th, 0) + '°', x + 4, y - 6, c2.uso > 1 ? '#ff8f8f' : '#ffe6a8', 10, 'left', true);
+  });
+  var lc = cp[n - 1]; c.fillStyle = '#fff'; c.beginPath(); c.arc(xs[n], Y(lc.Tc), 3.5, 0, 7); c.fill(); txt(c, fmt(lc.Tc, 0) + '°', xs[n] + 4, Y(lc.Tc) - 6, '#ffe6a8', 10, 'left', true);
+  // flujo de calor
+  var q = D.sol ? R.ws.Q : R.q, rate = Math.min(PC ? 70 : 40, 4 + q / 300);
+  if (!U.pausa) {
+    if (Math.random() < rate * dt) flujo.push({x: x0 - 20, y: top + 10 + Math.random() * (bot - top - 20)});
+    var vx = 30 + Math.min(200, q / 40);
+    flujo.forEach(function (p) { p.x += vx * dt; });
+    flujo = flujo.filter(function (p) { return p.x < W - 10; });
+  }
+  flujo.forEach(function (p) {
+    var T = S.Ti; for (var i = 0; i < pts.length - 1; i++) if (pts[i][0] <= p.x && pts[i + 1][0] >= p.x) { T = pts[i][2]; break; }
+    if (p.x > xs[n]) T = S.Ta + (lc.Tc - S.Ta) * 0.3;
+    c.fillStyle = heat(T); c.globalAlpha = 0.85; c.beginPath(); c.arc(p.x, p.y, 2.2, 0, 7); c.fill(); c.globalAlpha = 1;
+  });
+  // barras de uso
+  var by = bot + 16;
+  txt(c, 'Uso del límite de temperatura', x0, by, '#8f9bb8', 9.5);
+  cp.forEach(function (c2, i) {
+    var xa = xs[i] + 1, w2 = ws[i] - 2, hh = (PC ? 44 : 36) * Math.min(1.2, c2.uso);
+    c.fillStyle = '#1a2440'; c.fillRect(xa, by + 6, w2, PC ? 44 : 36);
+    c.fillStyle = c2.uso > 1 ? '#ff6b6b' : c2.uso > 0.92 ? '#f5b942' : '#38d39f'; c.fillRect(xa, by + 6 + (PC ? 44 : 36) - Math.min(PC ? 44 : 36, hh), w2, Math.min(PC ? 44 : 36, hh));
+    if (w2 > 26) txt(c, fmt(c2.uso * 100, 0) + '%', xa + w2 / 2, by + 6 + (PC ? 44 : 36) - 4, '#05070f', 9.5, 'center', true);
+  });
+  if (D.sol && S.vent) txt(c, 'Canales de aire entre refractario y losa', x1 - 2, top - 8, '#a9d0ff', 9.5, 'right');
+}
+
+/* ---- quemador y chimenea ---- */
+var humo = [];
+function dibujarChim(c, dt) {
+  c.fillStyle = '#05070f'; c.fillRect(0, 0, W, H);
+  var plotW = PC ? Math.min(360, W * 0.34) : W * 0.34, ground = H - (PC ? 34 : 46), top = PC ? 50 : 80;
+  var fx = 14, fw = PC ? Math.min(W - plotW - 260, 330) : W * 0.3;
+  var xc = PC ? W - plotW - 120 : fx + fw + (W - plotW - fx - fw) / 2, Hpx = ground - top, d = Math.max(10, Math.min(PC ? 46 : 30, S.chim.d / S.chim.H * Hpx * 1.2 + 10));
+  // suelo
+  c.fillStyle = '#0d1322'; c.fillRect(0, ground, W, H - ground);
+  // horno
+  var fh = Math.min(120, Hpx * 0.42), fy = ground - fh;
+  c.fillStyle = MAT[S.capas[0][0]].c; c.fillRect(fx, fy, fw, fh);
+  var tw = 12; c.fillStyle = '#1a0d06'; c.fillRect(fx + tw, fy + tw, fw - 2 * tw, fh - 2 * tw);
+  var hc = heat(S.Ti).match(/\d+/g), g = c.createRadialGradient(fx + fw / 2, fy + fh / 2, 0, fx + fw / 2, fy + fh / 2, fw * 0.6);
+  g.addColorStop(0, 'rgba(' + hc + ',' + (0.55 + 0.08 * Math.sin(U.t * 8)) + ')'); g.addColorStop(1, 'rgba(' + hc + ',0.1)');
+  c.fillStyle = g; c.fillRect(fx + tw, fy + tw, fw - 2 * tw, fh - 2 * tw);
+  c.strokeStyle = '#7d8a99'; c.lineWidth = 3; c.strokeRect(fx, fy, fw, fh);
+  txt(c, TIPOS[S.tipo].n, fx + fw / 2, fy - 8, '#cfd8ee', 10.5, 'center', true);
+  // quemador y llama
+  var qy = fy + fh * 0.55, sel = U.sel === 'quem';
+  c.fillStyle = sel ? '#5fd4ff' : '#c9ced8'; c.fillRect(fx - 10, qy - 5, 22, 10);
+  var len = (fw - 2 * tw) * Math.min(0.85, 0.3 + Math.log10(Math.max(10, R.Pq / S.comb.nq)) / 8);
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (var i = 0; i < 22; i++) {
+    var f = i / 22, x = fx + tw + len * f, y = qy + Math.sin(U.t * 11 + i) * 2.5 * f, r = 3 + 12 * Math.sin(Math.PI * Math.min(1, f * 1.1));
+    var col = R.Tad > 1900 ? (f < 0.3 ? '170,210,255' : '255,220,140') : (f < 0.3 ? '150,190,255' : '255,150,60');
+    var gg = c.createRadialGradient(x, y, 0, x, y, r); gg.addColorStop(0, 'rgba(' + col + ',.5)'); gg.addColorStop(1, 'rgba(' + col + ',0)'); c.fillStyle = gg; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  }
+  c.restore();
+  txt(c, '🔥 ' + fmtP(R.Pq) + ' · llama ' + fmt(R.Tad, 0) + ' °C', fx, ground + 16, sel ? '#5fd4ff' : '#ffcf9a', PC ? 10.5 : 9.5, 'left', true);
+  // ducto al pie de la chimenea
+  var dy = fy + 14;
+  c.fillStyle = '#3a3f4a'; c.fillRect(fx + fw, dy, xc - d / 2 - fx - fw, 16);
+  // chimenea
+  var selc = U.sel === 'chim', gr = c.createLinearGradient(xc - d / 2, 0, xc + d / 2, 0);
+  gr.addColorStop(0, '#4a5361'); gr.addColorStop(0.5, selc ? '#c4ecff' : '#9aa6b8'); gr.addColorStop(1, '#3e4652');
+  c.fillStyle = gr; c.fillRect(xc - d / 2, top, d, Hpx);
+  if (selc) { c.strokeStyle = '#5fd4ff'; c.lineWidth = 2; c.strokeRect(xc - d / 2, top, d, Hpx); }
+  // gases dentro
+  var tg = heat(S.comb.tg).match(/\d+/g);
+  c.fillStyle = 'rgba(' + tg + ',.25)'; c.fillRect(xc - d / 2 + 3, top, d - 6, Hpx);
+  if (!U.pausa) {
+    if (humo.length < 90 && Math.random() < 0.9) humo.push({x: xc + (Math.random() - 0.5) * (d - 8), y: ground - 4, a: 1, s: 2 + Math.random() * 2});
+    var vp = 20 + R.vel * 14;
+    humo.forEach(function (p) { p.y -= vp * dt; if (p.y < top) { p.x += (6 + 4 * S.v) * dt * 3; p.a -= dt * 0.6; p.s += dt * 8; } });
+    humo = humo.filter(function (p) { return p.a > 0; });
+  }
+  humo.forEach(function (p) {
+    var inside = p.y >= top;
+    c.fillStyle = inside ? 'rgba(' + tg + ',' + 0.7 + ')' : 'rgba(180,188,205,' + (p.a * 0.3) + ')';
+    c.beginPath(); c.arc(p.x, p.y, inside ? 1.8 : p.s, 0, 7); c.fill();
+  });
+  // cotas
+  if (PC) {
+    c.strokeStyle = 'rgba(143,155,184,.5)'; c.lineWidth = 1; c.beginPath(); c.moveTo(xc + d / 2 + 8, top); c.lineTo(xc + d / 2 + 8, ground); c.stroke();
+    txt(c, 'H = ' + fmt(S.chim.H, 0) + ' m', xc + d / 2 + 12, (top + ground) / 2, '#cfd8ee', 10.5, 'left', true);
+    txt(c, 'Ø ' + fmt(S.chim.d, 2) + ' m', xc, top - 8, '#cfd8ee', 10, 'center');
+    txt(c, 'gases ' + fmt(S.comb.tg, 0) + ' °C · ' + fmt(R.vel, 1) + ' m/s', xc, ground + 16, '#ffcf9a', 10, 'center');
+  } else {
+    txt(c, 'H ' + fmt(S.chim.H, 0) + ' m · Ø ' + fmt(S.chim.d, 2) + ' m', xc, top - 8, '#cfd8ee', 9.5, 'center', true);
+    txt(c, 'gases ' + fmt(S.comb.tg, 0) + ' °C · ' + fmt(R.vel, 1) + ' m/s', fx, ground + 32, '#ffcf9a', 9.5, 'left');
+  }
+  // diagrama de presiones
+  var px0 = W - plotW + (PC ? 30 : 6), px1 = W - 10, pH = Hpx;
+  var maxP = Math.max(R.rhoA * 9.81 * S.chim.H, 1);
+  function X(p) { return px0 + p / maxP * (px1 - px0); }
+  function Yz(z) { return ground - z / S.chim.H * pH; }
+  c.fillStyle = 'rgba(13,19,34,.8)'; c.fillRect(px0 - 6, top - 18, px1 - px0 + 12, pH + 30);
+  txt(c, PC ? 'Presión relativa a la cima (Pa)' : 'Presión (Pa)', px0, top - 6, '#8f9bb8', 9);
+  c.fillStyle = 'rgba(56,211,159,.25)'; c.beginPath(); c.moveTo(X(0), Yz(S.chim.H)); c.lineTo(X(R.rhoA * 9.81 * S.chim.H), Yz(0)); c.lineTo(X(R.rhoG * 9.81 * S.chim.H), Yz(0)); c.closePath(); c.fill();
+  c.lineWidth = 2; c.strokeStyle = '#7fb0e0'; c.beginPath(); c.moveTo(X(0), Yz(S.chim.H)); c.lineTo(X(R.rhoA * 9.81 * S.chim.H), Yz(0)); c.stroke();
+  c.strokeStyle = '#ff8a3d'; c.beginPath(); c.moveTo(X(0), Yz(S.chim.H)); c.lineTo(X(R.rhoG * 9.81 * S.chim.H), Yz(0)); c.stroke();
+  var yb = Yz(0) - 10;
+  txt(c, 'Δp = ' + fmt(R.tiro, 0) + ' Pa', (X(R.rhoA * 9.81 * S.chim.H) + X(R.rhoG * 9.81 * S.chim.H)) / 2, yb - 14, '#38d39f', 10.5, 'center', true);
+  // requerido
+  var xr = X(R.rhoG * 9.81 * S.chim.H + S.chim.req);
+  c.strokeStyle = '#f5b942'; c.setLineDash([4, 3]); c.beginPath(); c.moveTo(X(R.rhoG * 9.81 * S.chim.H), Yz(0) + 4); c.lineTo(Math.min(xr, px1 + 40), Yz(0) + 4); c.stroke(); c.setLineDash([]);
+  txt(c, 'requerido ' + fmt(S.chim.req, 0) + ' Pa', px1, Yz(0) + 16, '#f5b942', 9.5, 'right');
+  txt(c, 'aire', X(R.rhoA * 9.81 * S.chim.H * 0.55) + 4, Yz(S.chim.H * 0.45), '#7fb0e0', 9.5);
+  txt(c, 'gases', X(R.rhoG * 9.81 * S.chim.H * 0.55) - 4, Yz(S.chim.H * 0.45) - 8, '#ff8a3d', 9.5, 'right');
+  hits = [];
+  var hq = new Path2D(); hq.rect(fx - 12, fy, fw + 12, fh); hits.push({k: 'quem', p: hq, a: 1});
+  var hc2 = new Path2D(); hc2.rect(xc - d / 2 - 8, top, d + 16, Hpx); hits.push({k: 'chim', p: hc2, a: 2});
+}
+
+function hud() {
+  var h = '';
+  if (U.vista === 'despiece') h = '<span>Carcasa <b>' + fmt(R.Ts, 0) + ' °C</b></span><span>Pérdida <b>' + fmtP(R.Qtot) + '</b></span><span>Peso <b>' + fmt(R.W, R.W < 100 ? 1 : 0) + ' t</b></span>';
+  else if (U.vista === 'perfil') { var D = perfilDatos(); h = '<span>q <b>' + fmt(D.sol ? R.ws.Q : R.q, 0) + ' W/m²</b></span><span>' + (D.sol ? 'Losa <b>' + fmt(R.Tlosa, 0) + ' °C' : 'Exterior <b>' + fmt(R.Ts, 0) + ' °C') + '</b></span><span>Espesor <b>' + fmt(D.capas.reduce(function (a, c) { return a + c.e; }, 0), 0) + ' mm</b></span>'; }
+  else h = '<span>Tiro neto <b>' + fmt(R.neto, 0) + ' Pa</b></span><span>η <b>' + fmt(R.eta * 100, 0) + ' %</b></span><span>' + COMB[S.comb.f].n + ' <b>' + fmt(R.fuel, R.fuel < 100 ? 1 : 0) + ' ' + COMB[S.comb.f].u + '</b></span>';
+  if ($('hud').innerHTML !== h) $('hud').innerHTML = h;
+}
+
+var last = performance.now(), lastHud = '';
+function frame(now) {
+  var dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!U.pausa) U.t += dt;
+  // animación del despiece
+  if (Math.abs(U.exA - U.ex) > 0.002) { U.exA += (U.ex - U.exA) * Math.min(1, dt * 6); sucio = true; } else if (U.exA !== U.ex) { U.exA = U.ex; sucio = true; }
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (U.vista === 'despiece') {
+    if (sucio) { cctx.setTransform(DPR, 0, 0, DPR, 0, 0); dibujarDespiece(cctx); sucio = false; }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cache, 0, 0); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    hits = hitsBase.slice(); animDespiece(ctx, U.pausa ? 0 : dt);
+  } else if (U.vista === 'perfil') dibujarPerfil(ctx, U.pausa ? 0 : dt);
+  else dibujarChim(ctx, U.pausa ? 0 : dt);
+  hud();
+  requestAnimationFrame(frame);
+}
+cv.addEventListener('pointerdown', function (e) {
+  var r = cv.getBoundingClientRect(), x = (e.clientX - r.left), y = (e.clientY - r.top), best = null;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  hits.forEach(function (h) { if (ctx.isPointInPath(h.p, x, y, 'evenodd')) { if (!best || h.a > best.a) best = h; } });
+  if (best) {
+    U.sel = best.k; refrescarChips();
+    if (!PC) $('cardComp').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  }
+});
+cv.addEventListener('pointermove', function (e) {
+  if (!PC) return; var r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; ctx.setTransform(1, 0, 0, 1, 0, 0);
+  cv.style.cursor = hits.some(function (h) { return ctx.isPointInPath(h.p, x, y); }) ? 'pointer' : 'default';
+});
+addEventListener('keydown', function (e) {
+  var tg = e.target.tagName; if (tg === 'SELECT' || (tg === 'INPUT' && /Arrow/.test(e.key))) return;
+  var k = e.key.toLowerCase();
+  if (k === '1') setVista('despiece'); else if (k === '2') setVista('perfil'); else if (k === '3') setVista('chim');
+  else if (k === 'e') { U.ex = U.ex > 0.05 ? 0 : 0.7; $('ex').value = U.ex; $('oex').textContent = Math.round(U.ex * 100) + ' %'; barraCanvas(); }
+  else if (k === 't') { U.temp = !U.temp; refrescarPills(); barraCanvas(); sucio = true; }
+  else if (k === 'l') { U.et = !U.et; refrescarPills(); sucio = true; }
+  else if (k === ' ') { U.pausa = !U.pausa; refrescarPills(); e.preventDefault(); }
+  else if (k === 'arrowdown' || k === 'arrowup') {
+    var ks = componentes().map(function (x) { return x.k; }), i = ks.indexOf(U.sel);
+    U.sel = ks[(i + (k === 'arrowdown' ? 1 : -1) + ks.length) % ks.length]; refrescarChips(); e.preventDefault();
+  }
+  else if (k === '+' || k === '-') { S.Ti = Math.max(200, Math.min(1750, S.Ti + (k === '+' ? 25 : -25))); var r2 = $('dTi'); if (r2) { r2.value = S.Ti; r2.nextElementSibling.textContent = fmt(S.Ti, 0) + ' °C'; } recalcular(); }
+});
+[].forEach.call($('bnav').children, function (b) { b.onclick = function () { $(b.dataset.s).scrollIntoView({behavior: 'smooth', block: 'start'}); }; });
+if (!PC && 'IntersectionObserver' in window) {
+  var bvis = {}, bobs = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { bvis[e.target.id] = e.intersectionRatio; });
+    var best = null, bv = 0; Object.keys(bvis).forEach(function (k) { if (bvis[k] > bv) { bv = bvis[k]; best = k; } });
+    if (best) [].forEach.call($('bnav').children, function (b) { b.classList.toggle('on', b.dataset.s === best); });
+  }, {threshold: [0, 0.25, 0.5, 0.75, 1]});
+  ['cvwrap', 'cardComp', 'cardCtrl', 'cardRes', 'cardSup'].forEach(function (id) { bobs.observe($(id)); });
+}
+tam(); cargarTipo('ladrillero'); barraCanvas(); requestAnimationFrame(frame);
+
+</script>
+
+<!-- FIC-INFO:inicio (icono de información con el email del autor) -->
+<style id="fic-info-css">
+.fic-info-btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:1.5rem;height:1.5rem;min-width:24px;min-height:24px;margin-inline-start:.45em;vertical-align:middle;border-radius:50%;color:inherit;opacity:.72;cursor:pointer;font-size:16px;line-height:1;text-transform:none;letter-spacing:0}
+.fic-info-btn:hover{opacity:1}
+.fic-info-btn:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.fic-info-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.fic-info-abs{position:absolute;top:14px;right:14px;margin:0}
+.fic-info-pop{position:fixed;z-index:99999;width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;padding:12px 14px;border-radius:10px;background:#fff;color:#1d1d1f;border:1px solid rgba(0,0,0,.14);box-shadow:0 8px 28px rgba(0,0,0,.18);font:400 14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-transform:none;letter-spacing:0;text-align:left}
+.fic-info-pop[hidden]{display:none}
+.fic-info-pop .k{font-size:12px;color:#6b6b70;margin-bottom:4px}
+.fic-info-pop .r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fic-info-pop a{color:#0b62c4;font-weight:600;text-decoration:none;word-break:break-all}
+.fic-info-pop a:hover{text-decoration:underline}
+.fic-info-pop button{font:inherit;font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid rgba(0,0,0,.2);background:transparent;color:inherit;cursor:pointer;min-height:24px}
+@media (prefers-color-scheme:dark){.fic-info-pop{background:#232326;color:#ececf0;border-color:rgba(255,255,255,.16)}.fic-info-pop .k{color:#a0a0a8}.fic-info-pop a{color:#7ab4ff}.fic-info-pop button{border-color:rgba(255,255,255,.25)}}
+@media print{.fic-info-btn,.fic-info-pop{display:none!important}}
+</style>
+<script id="fic-info-js">
+(function(){
+  var EMAIL='neptaliagip@hotmail.com';
+  function init(){
+    if(document.querySelector('.fic-info-btn'))return;
+    var h=document.querySelector('header h1')||document.querySelector('h1');if(!h)return;
+    var b=document.createElement('button');b.type='button';b.className='fic-info-btn';
+    b.setAttribute('aria-label','Información de contacto');b.setAttribute('aria-expanded','false');b.title='Información';
+    b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><path d="M12 7.4v.1" stroke-width="2.6"/></svg>';
+    if(h.isContentEditable){var p=h.parentElement;if(getComputedStyle(p).position==='static')p.style.position='relative';b.classList.add('fic-info-abs');p.appendChild(b);}
+    else if(h.firstElementChild&&getComputedStyle(h.firstElementChild).display==='block')h.insertBefore(b,h.firstElementChild);
+    else h.appendChild(b);
+    var pop=document.createElement('div');pop.className='fic-info-pop';pop.hidden=true;pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Contacto');
+    pop.innerHTML='<div class="k">Contacto del autor</div><div class="r"><a href="mailto:'+EMAIL+'">'+EMAIL+'</a><button type="button">Copiar</button></div>';
+    document.body.appendChild(pop);
+    var cp=pop.querySelector('button');
+    function place(){var r=b.getBoundingClientRect(),w=pop.offsetWidth,x=Math.min(Math.max(12,r.left+r.width/2-w/2),innerWidth-w-12);pop.style.left=x+'px';pop.style.top=(r.bottom+8)+'px';}
+    function show(v){pop.hidden=!v;b.setAttribute('aria-expanded',v?'true':'false');if(v)place();}
+    b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();show(pop.hidden);});
+    cp.addEventListener('click',function(){var done=function(){cp.textContent='Copiado';setTimeout(function(){cp.textContent='Copiar';},1500);};
+      if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(EMAIL).then(done,function(){});
+      else{var t=document.createElement('textarea');t.value=EMAIL;document.body.appendChild(t);t.select();try{document.execCommand('copy');done();}catch(_){}t.remove();}});
+    document.addEventListener('click',function(e){if(!pop.hidden&&!pop.contains(e.target)&&e.target!==b)show(false);});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!pop.hidden){show(false);b.focus();}});
+    addEventListener('resize',function(){if(!pop.hidden)place();});addEventListener('scroll',function(){if(!pop.hidden)place();},true);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+</script>
+<!-- FIC-INFO:fin -->
+
+</body>
+</html>
